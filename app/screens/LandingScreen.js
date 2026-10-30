@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Image,
   TouchableOpacity,
   Platform,
   TextInput,
@@ -15,41 +14,180 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LandingBackgroundVideo from './LandingBackgroundVideo';
-import {
-  COLORS,
-  FONTS,
-  SPACING,
-  BORDER_RADIUS,
-  BORDERS,
-  BRUTAL_SHADOWS,
-} from '../styles/theme';
-import ComicBadge from '../components/ComicBadge';
-import PopArtHeader from '../components/PopArtHeader';
-
-// Code-split OtpSuccessModal loaded on-demand only after OTP is verified
-const OtpSuccessModal = React.lazy(() => import('../components/OtpSuccessModal'));
-import {
-  DoodleStar,
-  DoodleSparkle,
-  DoodleCode,
-  DoodleArrow,
-  DoodleCheck,
-  DoodleCross,
-  DoodleUnderline,
-  DoodleUser,
-  DoodleSeparator,
-} from '../components/DoodleElements';
+import OtpSuccessModal from '../components/OtpSuccessModal';
+import DevDateLogo from '../components/DevDateLogo';
 import { useApp } from '../context/AppContext';
 import { forgotPasswordApi, resetPasswordApi } from '../utils/api';
-import { getDiceBearAvatar, resolveProfileAvatar } from '../utils/avatar';
 
 /**
- * DevDate LandingScreen & Authentication System — Chunk 8 Redesign
- * Visual Language: Playful Developer Sketchbook + Pop Art Graphic Design + Modern Mobile Product
- * Zero Unicode Emojis.
+ * DevDate LandingScreen & Authentication System - Stage 7 High-Fidelity Redesign
+ * 
+ * Visual Specifications:
+ * - Canvas: #FFFDF1
+ * - Primary ink: #1A1A1A
+ * - Brand yellow: #F5A623
+ * - Supporting amber: #EBA83A
+ * - Information tint: #EEF2FF
+ * - Zero Unicode Emojis. 100% Dynamic database-driven data.
  */
-// Landing video asset — do NOT move, rename, or duplicate this file
+
+// Preserved landing video asset - do NOT move, rename, or duplicate this file
 const LANDING_VIDEO = require('../assets/landervideo.mp4');
+
+// Authentic auth color tokens
+const AUTH_THEME = {
+  canvas: '#FFFDF1',
+  ink: '#1A1A1A',
+  yellow: '#F5A623',
+  amber: '#EBA83A',
+  tint: '#EEF2FF',
+  tintBorder: '#E0E7FF',
+  white: '#FFFFFF',
+  cardBg: '#FFFFFF',
+  border: '#E5E7EB',
+  borderActive: '#F5A623',
+  textMuted: '#6B7280',
+  textSubtle: '#9CA3AF',
+  green: '#16A34A',
+  greenBg: '#DCFCE7',
+  red: '#DC2626',
+  redBg: '#FEE2E2',
+};
+
+/* ========================================================================= */
+/* VECTOR ICONS (Zero Unicode Emojis, Pure React Native Vector Shapes)        */
+/* ========================================================================= */
+
+
+
+const BackArrowIcon = ({ color = AUTH_THEME.ink, size = 16 }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: size * 0.65, height: 2, backgroundColor: color }} />
+    <View
+      style={{
+        position: 'absolute',
+        left: size * 0.1,
+        width: size * 0.45,
+        height: size * 0.45,
+        borderLeftWidth: 2,
+        borderTopWidth: 2,
+        borderColor: color,
+        transform: [{ rotate: '-45deg' }],
+      }}
+    />
+  </View>
+);
+
+const RightArrowIcon = ({ color = AUTH_THEME.ink, size = 16 }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: size * 0.65, height: 2, backgroundColor: color }} />
+    <View
+      style={{
+        position: 'absolute',
+        right: size * 0.1,
+        width: size * 0.45,
+        height: size * 0.45,
+        borderRightWidth: 2,
+        borderTopWidth: 2,
+        borderColor: color,
+        transform: [{ rotate: '45deg' }],
+      }}
+    />
+  </View>
+);
+
+const MailIcon = ({ color = AUTH_THEME.textSubtle, size = 18 }) => (
+  <View style={{ width: size, height: size * 0.72, borderWidth: 1.6, borderColor: color, borderRadius: 3, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+    <View style={{ width: size, height: 1.6, backgroundColor: color, position: 'absolute', top: 2, transform: [{ rotate: '25deg' }] }} />
+    <View style={{ width: size, height: 1.6, backgroundColor: color, position: 'absolute', top: 2, transform: [{ rotate: '-25deg' }] }} />
+  </View>
+);
+
+const LockIcon = ({ color = AUTH_THEME.textSubtle, size = 18 }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: size * 0.52, height: size * 0.42, borderTopLeftRadius: size * 0.26, borderTopRightRadius: size * 0.26, borderWidth: 1.6, borderColor: color, borderBottomWidth: 0, marginBottom: -1 }} />
+    <View style={{ width: size * 0.76, height: size * 0.52, backgroundColor: color, borderRadius: 2.5 }} />
+  </View>
+);
+
+const UserIcon = ({ color = AUTH_THEME.textSubtle, size = 18 }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: size * 0.45, height: size * 0.45, borderRadius: size * 0.225, borderWidth: 1.6, borderColor: color, marginBottom: 2 }} />
+    <View style={{ width: size * 0.78, height: size * 0.38, borderTopLeftRadius: size * 0.38, borderTopRightRadius: size * 0.38, borderWidth: 1.6, borderColor: color }} />
+  </View>
+);
+
+const KeyIcon = ({ color = AUTH_THEME.ink, size = 18 }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '-45deg' }] }}>
+    <View style={{ width: size * 0.45, height: size * 0.45, borderRadius: size * 0.225, borderWidth: 1.6, borderColor: color }} />
+    <View style={{ width: size * 0.5, height: 2, backgroundColor: color, marginLeft: size * 0.3 }} />
+    <View style={{ width: 2, height: size * 0.2, backgroundColor: color, position: 'absolute', right: 2, top: size * 0.4 }} />
+  </View>
+);
+
+const EyeIcon = ({ isClosed = false, color = AUTH_THEME.textSubtle, size = 18 }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: size * 0.85, height: size * 0.52, borderRadius: size * 0.4, borderWidth: 1.6, borderColor: color, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ width: size * 0.24, height: size * 0.24, borderRadius: size * 0.12, backgroundColor: color }} />
+    </View>
+    {isClosed && (
+      <View style={{ position: 'absolute', width: size, height: 1.6, backgroundColor: color, transform: [{ rotate: '45deg' }] }} />
+    )}
+  </View>
+);
+
+const CheckCircleIcon = ({ checked = false, size = 16 }) => (
+  <View
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size / 2,
+      backgroundColor: checked ? AUTH_THEME.green : '#E5E7EB',
+      justifyContent: 'center',
+      alignItems: 'center',
+    }}
+  >
+    {checked && (
+      <View
+        style={{
+          width: size * 0.5,
+          height: size * 0.3,
+          borderLeftWidth: 1.8,
+          borderBottomWidth: 1.8,
+          borderColor: '#FFFFFF',
+          transform: [{ rotate: '-45deg' }, { translateY: -1 }],
+        }}
+      />
+    )}
+  </View>
+);
+
+const CodeGlyph = ({ size = 20, color = AUTH_THEME.ink }) => (
+  <Text style={{ fontSize: size * 0.7, fontWeight: '900', color, letterSpacing: -1 }}>{'<>'}</Text>
+);
+
+const TerminalGlyph = ({ size = 20, color = AUTH_THEME.ink }) => (
+  <Text style={{ fontSize: size * 0.75, fontWeight: '900', color }}>{'>_'}</Text>
+);
+
+const PaletteGlyph = ({ size = 18, color = AUTH_THEME.ink }) => (
+  <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.8, borderColor: color, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: color, position: 'absolute', top: 3, left: 4 }} />
+    <View style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: color, position: 'absolute', top: 3, right: 4 }} />
+    <View style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: color, position: 'absolute', bottom: 4 }} />
+  </View>
+);
+
+const RocketGlyph = ({ size = 18, color = AUTH_THEME.ink }) => (
+  <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ width: size * 0.45, height: size * 0.7, borderTopLeftRadius: size * 0.3, borderTopRightRadius: size * 0.3, borderWidth: 1.6, borderColor: color }} />
+    <View style={{ width: size * 0.7, height: 2, backgroundColor: color, position: 'absolute', bottom: 3 }} />
+  </View>
+);
+
+/* ========================================================================= */
+/* MAIN COMPONENT                                                            */
+/* ========================================================================= */
 
 export default function LandingScreen({ onGetStarted }) {
   const insets = useSafeAreaInsets();
@@ -62,36 +200,36 @@ export default function LandingScreen({ onGetStarted }) {
   const [successMessage, setSuccessMessage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Video background state & animation — immediate visibility
+  // Video background state & animation
   const videoFadeAnim = useRef(new Animated.Value(1)).current;
 
-  // Login Form
+  // Login Form State
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [rememberRig, setRememberRig] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
-  // Signup Form
+  // Signup Form State
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState('AI / ML');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [selectedRole, setSelectedRole] = useState('Frontend Engineer');
   const [agreeTerms, setAgreeTerms] = useState(true);
 
-  // OTP Form
+  // OTP Form State
   const [verificationEmail, setVerificationEmail] = useState('');
   const [verificationName, setVerificationName] = useState('');
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [otpCountdown, setOtpCountdown] = useState(60);
   const otpInputRefs = useRef([]);
+  const isVerifyingOtpRef = useRef(false);
 
-  // Forgot & Reset Password Forms
+  // Forgot & Reset Password Forms State
   const [forgotEmail, setForgotEmail] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [confirmResetPassword, setConfirmResetPassword] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
-
 
   const handleVideoLoad = () => {
     Animated.timing(videoFadeAnim, {
@@ -101,7 +239,7 @@ export default function LandingScreen({ onGetStarted }) {
     }).start();
   };
 
-  // Live countdown timer for OTP resend
+  // Live countdown timer for OTP resend (60-second cooldown preserved)
   useEffect(() => {
     let timer;
     if (currentView === 'otp' && otpCountdown > 0) {
@@ -112,7 +250,7 @@ export default function LandingScreen({ onGetStarted }) {
     return () => clearInterval(timer);
   }, [currentView, otpCountdown]);
 
-  // On Web: detect reset-password token from URL if user opened link from email in browser
+  // Web: detect reset-password token from URL if user opened link from email
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       try {
@@ -120,7 +258,7 @@ export default function LandingScreen({ onGetStarted }) {
         const urlToken = searchParams.get('token');
         if (urlToken) {
           setResetToken(urlToken);
-          setSuccessMessage('Recovery token loaded from URL. Enter your fresh access key below.');
+          setSuccessMessage('Recovery token loaded from URL. Enter your fresh password below.');
           setCurrentView('reset_password');
         }
       } catch {}
@@ -147,10 +285,9 @@ export default function LandingScreen({ onGetStarted }) {
     setCurrentView('forgot_password');
   };
 
-  const handleOpenResetPassword = (token = '') => {
+  const handleOpenResetPassword = () => {
     setErrorMessage(null);
     setSuccessMessage(null);
-    if (token) setResetToken(token);
     setCurrentView('reset_password');
   };
 
@@ -158,7 +295,7 @@ export default function LandingScreen({ onGetStarted }) {
     setErrorMessage(null);
     setSuccessMessage(null);
     if (currentView === 'otp') {
-      setCurrentView('signup');
+      setCurrentView(signupEmail ? 'signup' : 'login');
     } else if (currentView === 'forgot_password' || currentView === 'reset_password') {
       setCurrentView('login');
     } else {
@@ -166,17 +303,29 @@ export default function LandingScreen({ onGetStarted }) {
     }
   };
 
-  // ---------------------------------------------------------------------------
-  // AUTH ACTION HANDLERS
-  // ---------------------------------------------------------------------------
+  // Dynamic Password Validation (Backend-aligned: >= 8 chars, letter, number)
+  const isLengthValid = signupPassword.length >= 8;
+  const isNumberValid = /[0-9]/.test(signupPassword);
+  const isAlphaValid = /[A-Za-z]/.test(signupPassword);
+  const isPasswordValid = isLengthValid && isNumberValid && isAlphaValid;
+
+  // Reset Password Validation (Backend-aligned: >= 8 chars, letter, number)
+  const isResetLengthValid = resetPassword.length >= 8;
+  const isResetLetterValid = /[A-Za-z]/.test(resetPassword);
+  const isResetNumberValid = /[0-9]/.test(resetPassword);
+
+  /* ========================================================================= */
+  /* FORM SUBMISSIONS & API CALLS                                              */
+  /* ========================================================================= */
+
   const handleLoginSubmit = async () => {
     if (isSubmitting) return;
-    if (!loginEmail || !loginEmail.includes('@')) {
-      setErrorMessage('Enter a valid email address (e.g. user@gmail.com)');
+    if (!loginEmail.trim() || !loginEmail.includes('@')) {
+      setErrorMessage('Please enter a valid email address');
       return;
     }
     if (!loginPassword) {
-      setErrorMessage('Access key (password) is required');
+      setErrorMessage('Please enter your password');
       return;
     }
 
@@ -185,7 +334,7 @@ export default function LandingScreen({ onGetStarted }) {
     setIsSubmitting(true);
 
     try {
-      const res = await login(loginEmail, loginPassword);
+      const res = await login(loginEmail.trim().toLowerCase(), loginPassword);
       if (res.success) {
         if (onGetStarted) {
           onGetStarted();
@@ -214,19 +363,28 @@ export default function LandingScreen({ onGetStarted }) {
   const handleSignupSubmit = async () => {
     if (isSubmitting) return;
     if (!signupName.trim()) {
-      setErrorMessage('Full name / alias is required');
+      setErrorMessage('Full name is required');
       return;
     }
     if (!signupEmail.trim() || !signupEmail.includes('@')) {
-      setErrorMessage('Valid email address (e.g. user@gmail.com) is required');
+      setErrorMessage('Please enter a valid email address');
       return;
     }
-    if (!signupPassword || signupPassword.length < 6) {
-      setErrorMessage('Access key must be at least 6 characters long');
+    // Strict backend alignment: min 8 characters, letter and number required
+    if (!isLengthValid) {
+      setErrorMessage('Password must be at least 8 characters long');
+      return;
+    }
+    if (!isAlphaValid) {
+      setErrorMessage('Password must contain at least one letter');
+      return;
+    }
+    if (!isNumberValid) {
+      setErrorMessage('Password must contain at least one number');
       return;
     }
     if (!agreeTerms) {
-      setErrorMessage('Please accept the developer collaboration pledge');
+      setErrorMessage('Please agree to the Terms of Service and Privacy Policy');
       return;
     }
 
@@ -262,7 +420,7 @@ export default function LandingScreen({ onGetStarted }) {
     const sanitized = value.replace(/[^0-9]/g, '');
     setErrorMessage(null);
 
-    // Support pasting the full code from email
+    // Support pasting complete 6-digit code
     if (sanitized.length > 1) {
       const newDigits = [...otpDigits];
       const chars = sanitized.slice(0, 6).split('');
@@ -276,6 +434,9 @@ export default function LandingScreen({ onGetStarted }) {
       if (otpInputRefs.current[nextFocus]) {
         otpInputRefs.current[nextFocus].focus();
       }
+      if (newDigits.every((d) => d !== '')) {
+        autoSubmitOtp(newDigits.join(''));
+      }
       return;
     }
 
@@ -286,6 +447,10 @@ export default function LandingScreen({ onGetStarted }) {
     if (sanitized && index < 5 && otpInputRefs.current[index + 1]) {
       otpInputRefs.current[index + 1].focus();
     }
+
+    if (newDigits.every((d) => d !== '') && sanitized) {
+      autoSubmitOtp(newDigits.join(''));
+    }
   };
 
   const handleOtpKeyPress = (e, index) => {
@@ -294,9 +459,9 @@ export default function LandingScreen({ onGetStarted }) {
     }
   };
 
-  const handleVerifyOtp = async () => {
-    if (isSubmitting) return;
-    const otpCode = otpDigits.join('');
+  const submitOtpVerification = async (explicitCode = null) => {
+    if (isVerifyingOtpRef.current) return;
+    const otpCode = explicitCode || otpDigits.join('');
     if (otpCode.length !== 6) {
       setErrorMessage('Please enter all 6 digits of the verification code');
       return;
@@ -307,8 +472,9 @@ export default function LandingScreen({ onGetStarted }) {
       return;
     }
 
-    setErrorMessage(null);
+    isVerifyingOtpRef.current = true;
     setIsSubmitting(true);
+    setErrorMessage(null);
 
     try {
       const res = await verifyEmail(targetEmail, otpCode);
@@ -321,7 +487,16 @@ export default function LandingScreen({ onGetStarted }) {
       setErrorMessage(err.message || 'Verification request failed. Please try again.');
     } finally {
       setIsSubmitting(false);
+      isVerifyingOtpRef.current = false;
     }
+  };
+
+  const autoSubmitOtp = (code) => {
+    submitOtpVerification(code);
+  };
+
+  const handleVerifyOtp = () => {
+    submitOtpVerification();
   };
 
   const handleResendOtp = async () => {
@@ -376,7 +551,7 @@ export default function LandingScreen({ onGetStarted }) {
     try {
       const res = await forgotPasswordApi(forgotEmail.trim().toLowerCase());
       if (res.success) {
-        setSuccessMessage(`Recovery token dispatched! Enter the token below to set a fresh key, or click the link in your email.`);
+        setSuccessMessage('Reset instructions dispatched! Check your email for your recovery token.');
         setCurrentView('reset_password');
       } else {
         setErrorMessage(res.error || 'Unable to process recovery request.');
@@ -394,12 +569,20 @@ export default function LandingScreen({ onGetStarted }) {
       setErrorMessage('Please enter the recovery token from your email');
       return;
     }
-    if (!resetPassword || resetPassword.length < 6) {
-      setErrorMessage('New access key must be at least 6 characters long');
+    if (!isResetLengthValid) {
+      setErrorMessage('New password must be at least 8 characters long');
+      return;
+    }
+    if (!isResetLetterValid) {
+      setErrorMessage('Password must contain at least one letter');
+      return;
+    }
+    if (!isResetNumberValid) {
+      setErrorMessage('Password must contain at least one number');
       return;
     }
     if (resetPassword !== confirmResetPassword) {
-      setErrorMessage('Access keys do not match. Please verify both fields.');
+      setErrorMessage('Passwords do not match. Please verify both fields.');
       return;
     }
 
@@ -418,7 +601,7 @@ export default function LandingScreen({ onGetStarted }) {
           setLoginEmail(forgotEmail);
         }
         setLoginPassword(resetPassword);
-        setSuccessMessage('Access key successfully updated! Please log in with your fresh access key.');
+        setSuccessMessage('Password successfully updated! Please log in with your new credentials.');
         setCurrentView('login');
       } else {
         setErrorMessage(res.error || 'Invalid or expired recovery token.');
@@ -431,12 +614,11 @@ export default function LandingScreen({ onGetStarted }) {
   };
 
   /* ========================================================================= */
-  /* 1. PLAYFUL SKETCHBOOK LANDING VIEW                                        */
+  /* 1. LANDING VIEW (Preserved Looping Video Background)                     */
   /* ========================================================================= */
   if (currentView === 'landing') {
     return (
       <View style={[styles.container, { backgroundColor: '#0B0C10' }]}>
-        {/* Fullscreen Video Background */}
         <Animated.View style={[styles.videoBgContainer, { opacity: videoFadeAnim }]}>
           <LandingBackgroundVideo
             source={LANDING_VIDEO}
@@ -444,11 +626,9 @@ export default function LandingScreen({ onGetStarted }) {
             isActive={currentView === 'landing'}
             onLoad={handleVideoLoad}
           />
-          {/* Dark overlay for text readability */}
           <View style={styles.videoOverlay} />
         </Animated.View>
 
-        {/* CTA Buttons — pinned to bottom with safe area insets */}
         <View
           style={[
             styles.landingCtaContainer,
@@ -460,24 +640,21 @@ export default function LandingScreen({ onGetStarted }) {
           ]}
         >
           <View style={styles.actionButtonsWrap}>
-            {/* Primary Action Button */}
             <TouchableOpacity
-              activeOpacity={0.85}
+              activeOpacity={0.88}
               onPress={handleOpenSignup}
-              style={[styles.primaryLandingBtn, BRUTAL_SHADOWS.md]}
+              style={styles.primaryLandingBtn}
               accessibilityRole="button"
               accessibilityLabel="Get Started"
             >
-              <DoodleSparkle size={16} color={COLORS.ink} />
               <Text style={styles.primaryLandingBtnText}>GET STARTED</Text>
-              <DoodleArrow direction="right" size={16} color={COLORS.ink} />
+              <RightArrowIcon color={AUTH_THEME.ink} size={16} />
             </TouchableOpacity>
 
-            {/* Secondary Action Button */}
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleOpenLogin}
-              style={[styles.secondaryLandingBtn, BRUTAL_SHADOWS.xs]}
+              style={styles.secondaryLandingBtn}
               accessibilityRole="button"
               accessibilityLabel="I already have an account"
             >
@@ -492,71 +669,39 @@ export default function LandingScreen({ onGetStarted }) {
   }
 
   /* ========================================================================= */
-  /* 2. AUTH SCREEN HEADER                                                     */
+  /* 2. AUTH HEADER BAR (Universal High-Fidelity Header)                       */
   /* ========================================================================= */
-  const renderHeader = () => {
-    switch (currentView) {
-      case 'signup':
-        return (
-          <PopArtHeader
-            mode="signup"
-            onBack={handleBack}
-            rightBadgeText="REGISTER"
-            powText="POW! // SQUAD UP"
-            matchBadgeText=""
-          />
-        );
-      case 'otp':
-        return (
-          <PopArtHeader
-            mode="otp"
-            onBack={handleBack}
-            rightBadgeText="SECURE OTP"
-            powText="POW! // 2-STEP AUTH"
-            matchBadgeText={`${otpCountdown}s EXPIRES`}
-          />
-        );
-      case 'forgot_password':
-        return (
-          <PopArtHeader
-            mode="forgot"
-            onBack={handleBack}
-            rightBadgeText="RECOVERY"
-            powText="POW! // RECOVER KEY"
-            matchBadgeText=""
-          />
-        );
-      case 'reset_password':
-        return (
-          <PopArtHeader
-            mode="reset"
-            onBack={handleBack}
-            rightBadgeText="RESET"
-            powText="POW! // NEW KEY"
-            matchBadgeText=""
-          />
-        );
-      case 'login':
-      default:
-        return (
-          <PopArtHeader
-            mode="login"
-            onBack={handleBack}
-            rightBadgeText="AUTHENTICATE"
-            powText="POW! // SQUAD UP"
-            matchBadgeText=""
-          />
-        );
-    }
-  };
+  const renderTopBar = () => (
+    <View style={styles.topBar}>
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={handleBack}
+        style={styles.backButton}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+      >
+        <BackArrowIcon color={AUTH_THEME.ink} size={16} />
+      </TouchableOpacity>
+
+      <View style={styles.brandCenter}>
+        <DevDateLogo size={28} borderRadius={8} style={{ marginRight: 8 }} />
+        <Text style={styles.brandText}>DevDate</Text>
+      </View>
+
+      {currentView === 'otp' ? (
+        <View style={styles.stepBadge}>
+          <Text style={styles.stepBadgeText}>Step 2 of 3</Text>
+        </View>
+      ) : (
+        <View style={{ width: 44 }} />
+      )}
+    </View>
+  );
 
   return (
-    <View style={[styles.container, { backgroundColor: COLORS.creamBg }]}>
-      <SafeAreaView
-        style={[styles.safeAreaContainer, { backgroundColor: COLORS.creamBg }]}
-        edges={['top', 'bottom', 'left', 'right']}
-      >
-        {renderHeader()}
+    <View style={[styles.container, { backgroundColor: AUTH_THEME.canvas }]}>
+      <SafeAreaView style={styles.safeAreaContainer} edges={['top', 'bottom', 'left', 'right']}>
+        {renderTopBar()}
 
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -567,153 +712,120 @@ export default function LandingScreen({ onGetStarted }) {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Feedback Banners */}
+            {/* Feedback Notifications */}
             {errorMessage && (
-              <View style={[styles.errorBox, BRUTAL_SHADOWS.xs]}>
-                <DoodleCross size={14} color={COLORS.coral} style={{ marginRight: 6 }} />
+              <View style={styles.errorBox}>
+                <View style={styles.errorDot} />
                 <Text style={styles.errorBoxText}>{errorMessage}</Text>
               </View>
             )}
 
             {successMessage && (
-              <View style={[styles.successBox, BRUTAL_SHADOWS.xs]}>
-                <DoodleCheck size={14} color={COLORS.green} style={{ marginRight: 6 }} />
+              <View style={styles.successBox}>
+                <View style={styles.successDot} />
                 <Text style={styles.successBoxText}>{successMessage}</Text>
               </View>
             )}
 
             {/* ============================================================== */}
-            {/* VIEW A: LOGIN SCREEN ('ENTER THE LAB')                         */}
+            {/* SCREEN 1: LOGIN (devd/assets/Redesigned-UI/auth/DevDate - Login@2x.png) */}
             {/* ============================================================== */}
             {currentView === 'login' && (
-              <View style={[styles.popArtCard, BRUTAL_SHADOWS.md]}>
-                {/* 1. Header Ribbon Section */}
-                <View style={styles.cardRibbonHeader}>
-                  <View style={styles.ribbonTopRow}>
-                    <View style={styles.verifiedTagPill}>
-                      <Text style={styles.verifiedTagText}>VERIFIED BUILDERS ONLY</Text>
+              <View style={styles.authViewContainer}>
+                {/* Banner Callout Card */}
+                <View style={styles.authBanner}>
+                  <View style={styles.bannerIconSquare}>
+                    <CodeGlyph size={18} color={AUTH_THEME.ink} />
+                  </View>
+                  <View style={styles.bannerTextCol}>
+                    <View style={styles.bannerPill}>
+                      <Text style={styles.bannerPillText}>DEVDATE AUTH</Text>
                     </View>
-                  </View>
-
-                  <Text style={styles.comicHeroTitle}>ENTER THE LAB</Text>
-                  <Text style={styles.comicHeroSubtitle}>Sign in to squad up with developers & manage your rigs</Text>
-
-                  <View style={[styles.bamSticker, BRUTAL_SHADOWS.xs]}>
-                    <Text style={styles.bamStickerText}>BAM!</Text>
+                    <Text style={styles.bannerPromptText}>Ready for your next build?</Text>
                   </View>
                 </View>
 
-                {/* 2. Dual Toggle Tabs */}
-                <View style={styles.tabsContainer}>
-                  <TouchableOpacity
-                    activeOpacity={0.9}
-                    style={[styles.tabButton, styles.tabActive]}
-                  >
-                    <Text style={styles.tabActiveText}>LOG IN</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={handleOpenSignup}
-                    style={[styles.tabButton, styles.tabInactive]}
-                  >
-                    <Text style={styles.tabInactiveText}>SIGN UP</Text>
-                  </TouchableOpacity>
-                </View>
+                {/* Title & Subtitle */}
+                <Text style={styles.authHeadline}>Welcome back</Text>
+                <Text style={styles.authSubtitle}>Log in to connect with your next co-builder.</Text>
 
                 {/* Form Fields */}
-                <View style={styles.cardBody}>
-                  {/* Email Input */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>EMAIL ADDRESS</Text>
+                <View style={styles.formSection}>
+                  <Text style={styles.fieldLabel}>Email Address</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <MailIcon color={AUTH_THEME.textSubtle} size={18} />
                     </View>
-                    <View style={styles.inputWrapper}>
-                      <Text style={styles.terminalPrompt}>{'>'}</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        value={loginEmail}
-                        onChangeText={(t) => {
-                          setLoginEmail(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="alex.chen@gmail.com"
-                        placeholderTextColor={COLORS.textLight}
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                      />
-                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={loginEmail}
+                      onChangeText={(t) => {
+                        setLoginEmail(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="alex@builder.dev"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                    />
                   </View>
 
-                  {/* Password Input */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>ACCESS KEY (PASSWORD)</Text>
-                      <TouchableOpacity onPress={handleOpenForgotPassword}>
-                        <Text style={styles.forgotKeyLink}>Forgot key?</Text>
-                      </TouchableOpacity>
+                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Password</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <LockIcon color={AUTH_THEME.textSubtle} size={18} />
                     </View>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.textInput}
-                        value={loginPassword}
-                        onChangeText={(t) => {
-                          setLoginPassword(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="••••••••••••"
-                        placeholderTextColor={COLORS.textLight}
-                        secureTextEntry={!showPassword}
-                      />
-                      <TouchableOpacity
-                        onPress={() => setShowPassword(!showPassword)}
-                        style={styles.toggleVisibilityBtn}
-                      >
-                        <Text style={styles.toggleVisibilityText}>{showPassword ? 'HIDE' : 'SHOW'}</Text>
-                      </TouchableOpacity>
-                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={loginPassword}
+                      onChangeText={(t) => {
+                        setLoginPassword(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="************"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      secureTextEntry={!showLoginPassword}
+                    />
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => setShowLoginPassword(!showLoginPassword)}
+                      style={styles.passwordToggleBtn}
+                    >
+                      <EyeIcon isClosed={!showLoginPassword} color={AUTH_THEME.textSubtle} size={18} />
+                    </TouchableOpacity>
                   </View>
 
-                  {/* Remember Rig Checkbox */}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => setRememberRig(!rememberRig)}
-                    style={styles.checkboxRow}
-                  >
-                    <View style={[styles.checkboxSquare, rememberRig && styles.checkboxSquareActive]}>
-                      {rememberRig && <DoodleCheck size={11} color={COLORS.green} />}
-                    </View>
-                    <Text style={styles.checkboxLabel}>Remember my rig on this device</Text>
-                  </TouchableOpacity>
+                  {/* Options Row: Forgot Password Link */}
+                  <View style={styles.optionsRow}>
+                    <TouchableOpacity activeOpacity={0.7} onPress={handleOpenForgotPassword}>
+                      <Text style={styles.forgotPasswordLink}>Forgot Password?</Text>
+                    </TouchableOpacity>
+                  </View>
 
-                  {/* Primary Action Button */}
+                  {/* Primary Submit Button */}
                   <TouchableOpacity
-                    activeOpacity={0.85}
+                    activeOpacity={0.88}
                     onPress={handleLoginSubmit}
                     disabled={isSubmitting}
-                    style={[styles.primarySubmitBtn, BRUTAL_SHADOWS.sm, isSubmitting && { opacity: 0.75 }]}
+                    style={[styles.primaryPillBtn, isSubmitting && { opacity: 0.8 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Login"
+                    accessibilityLabel="Log In"
                   >
                     {isSubmitting ? (
-                      <ActivityIndicator color={COLORS.ink} size="small" />
+                      <ActivityIndicator color={AUTH_THEME.ink} size="small" />
                     ) : (
                       <>
-                        <DoodleCheck size={14} color={COLORS.ink} />
-                        <Text style={styles.primarySubmitBtnText}>LOG IN TO LAB</Text>
+                        <Text style={styles.primaryPillBtnText}>Log In</Text>
+                        <RightArrowIcon color={AUTH_THEME.ink} size={16} />
                       </>
                     )}
                   </TouchableOpacity>
 
-                  {/* Switch to Signup Prompt */}
-                  <View style={styles.promptBanner}>
-                    <Text style={styles.promptText}>New to the developer scene?</Text>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={handleOpenSignup}
-                      style={[styles.registerPillBtn, BRUTAL_SHADOWS.xs]}
-                    >
-                      <Text style={styles.registerPillText}>REGISTER</Text>
+                  {/* Switch to Signup Link */}
+                  <View style={styles.bottomNavRow}>
+                    <Text style={styles.bottomNavMuted}>Don't have an account? </Text>
+                    <TouchableOpacity activeOpacity={0.7} onPress={handleOpenSignup}>
+                      <Text style={styles.bottomNavAction}>Sign Up</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -721,190 +833,215 @@ export default function LandingScreen({ onGetStarted }) {
             )}
 
             {/* ============================================================== */}
-            {/* VIEW B: SIGNUP SCREEN ('CLAIM YOUR RIG')                       */}
+            {/* SCREEN 2: SIGN UP (devd/assets/Redesigned-UI/auth/DevDate - Sign Up@2x.png) */}
             {/* ============================================================== */}
             {currentView === 'signup' && (
-              <View style={[styles.popArtCard, BRUTAL_SHADOWS.md]}>
-                <View style={[styles.cardRibbonHeader, { backgroundColor: COLORS.coral }]}>
-                  <View style={styles.ribbonTopRow}>
-                    <View style={styles.verifiedTagPill}>
-                      <Text style={styles.verifiedTagText}>NEW BUILDER REGISTRATION</Text>
-                    </View>
-                  </View>
-
-                  <Text style={[styles.comicHeroTitle, { color: COLORS.white }]}>CLAIM YOUR RIG</Text>
-                  <Text style={[styles.comicHeroSubtitle, { color: COLORS.white }]}>
-                    Create your profile, select your tracks, and squad up
-                  </Text>
-
-                  <View style={[styles.bamSticker, BRUTAL_SHADOWS.xs, { backgroundColor: COLORS.yellow }]}>
-                    <Text style={styles.bamStickerText}>POW!</Text>
-                  </View>
+              <View style={styles.authViewContainer}>
+                {/* Pill Badge */}
+                <View style={styles.matchmakingPill}>
+                  <Text style={styles.matchmakingPillText}>Developer & Founder Matchmaking</Text>
                 </View>
 
-                {/* Tabs */}
-                <View style={styles.tabsContainer}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={handleOpenLogin}
-                    style={[styles.tabButton, styles.tabInactive]}
-                  >
-                    <Text style={styles.tabInactiveText}>LOG IN</Text>
-                  </TouchableOpacity>
+                {/* Title & Subtitle */}
+                <Text style={styles.authHeadline}>Create your account</Text>
+                <Text style={styles.authSubtitle}>
+                  Join a community of developers,designers, and founders building together.
+                </Text>
 
-                  <TouchableOpacity
-                    activeOpacity={0.9}
-                    style={[styles.tabButton, styles.tabActive]}
-                  >
-                    <Text style={styles.tabActiveText}>SIGN UP</Text>
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles.cardBody}>
-                  {/* Name Input */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>FULL NAME / ALIAS</Text>
+                {/* Form Fields */}
+                <View style={styles.formSection}>
+                  <Text style={styles.fieldLabel}>Full Name</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <UserIcon color={AUTH_THEME.textSubtle} size={18} />
                     </View>
-                    <View style={styles.inputWrapper}>
-                      <Text style={styles.terminalPrompt}>{'>'}</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        value={signupName}
-                        onChangeText={(t) => {
-                          setSignupName(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="Alex Chen"
-                        placeholderTextColor={COLORS.textLight}
-                      />
+                    <TextInput
+                      style={styles.textInputField}
+                      value={signupName}
+                      onChangeText={(t) => {
+                        setSignupName(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="Elena Rostova"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                    />
+                  </View>
+
+                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Email Address</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <MailIcon color={AUTH_THEME.textSubtle} size={18} />
+                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={signupEmail}
+                      onChangeText={(t) => {
+                        setSignupEmail(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="elena@designcraft.io"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                    />
+                  </View>
+
+                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Password</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <LockIcon color={AUTH_THEME.textSubtle} size={18} />
+                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={signupPassword}
+                      onChangeText={(t) => {
+                        setSignupPassword(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="************"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      secureTextEntry={!showSignupPassword}
+                    />
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => setShowSignupPassword(!showSignupPassword)}
+                      style={styles.passwordToggleBtn}
+                    >
+                      <EyeIcon isClosed={!showSignupPassword} color={AUTH_THEME.textSubtle} size={18} />
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Password Checklist (Dynamic validation) */}
+                  <View style={styles.passwordChecklist}>
+                    <View style={styles.checkItemRow}>
+                      <CheckCircleIcon checked={isLengthValid} size={16} />
+                      <Text style={[styles.checkItemText, isLengthValid && styles.checkItemTextActive]}>
+                        At least 8 characters
+                      </Text>
+                    </View>
+                    <View style={styles.checkItemRow}>
+                      <CheckCircleIcon checked={isNumberValid} size={16} />
+                      <Text style={[styles.checkItemText, isNumberValid && styles.checkItemTextActive]}>
+                        Contains at least one number
+                      </Text>
                     </View>
                   </View>
 
-                  {/* Email Input */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>EMAIL ADDRESS</Text>
-                    </View>
-                    <View style={styles.inputWrapper}>
-                      <Text style={styles.terminalPrompt}>{'>'}</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        value={signupEmail}
-                        onChangeText={(t) => {
-                          setSignupEmail(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="alex.chen@gmail.com"
-                        placeholderTextColor={COLORS.textLight}
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                      />
-                    </View>
-                  </View>
+                  {/* Primary Role Selector (2x2 Grid) */}
+                  <View style={styles.roleSectionWrap}>
+                    <Text style={styles.fieldLabel}>Primary Role</Text>
+                    <Text style={styles.roleSubtext}>Choose what best describes your primary skill</Text>
 
-                  {/* Password Input */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>CREATE ACCESS KEY (PASSWORD)</Text>
-                    </View>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.textInput}
-                        value={signupPassword}
-                        onChangeText={(t) => {
-                          setSignupPassword(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="At least 6 characters"
-                        placeholderTextColor={COLORS.textLight}
-                        secureTextEntry={!showPassword}
-                      />
-                      <TouchableOpacity
-                        onPress={() => setShowPassword(!showPassword)}
-                        style={styles.toggleVisibilityBtn}
-                      >
-                        <Text style={styles.toggleVisibilityText}>{showPassword ? 'HIDE' : 'SHOW'}</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  {/* Role Selector */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>PRIMARY HACKER TRACK / ROLE</Text>
-                      <Text style={styles.pickOneText}>PICK ONE</Text>
-                    </View>
-                    <View style={styles.rolePillsGrid}>
-                      {['FRONTEND', 'BACKEND', 'AI / ML', 'DESIGN', 'MOBILE', 'FULLSTACK'].map((role) => {
-                        const isSelected = selectedRole === role;
+                    <View style={styles.roleGrid2x2}>
+                      {[
+                        {
+                          id: 'Frontend Engineer',
+                          title: 'Frontend Engineer',
+                          subtitle: 'React, Vue, TS',
+                          renderIcon: () => (
+                            <View style={[styles.roleIconCircle, { backgroundColor: '#FEF3C7' }]}>
+                              <CodeGlyph size={16} color={AUTH_THEME.ink} />
+                            </View>
+                          ),
+                        },
+                        {
+                          id: 'Backend & Systems',
+                          title: 'Backend & Systems',
+                          subtitle: 'Go, Rust, Node',
+                          renderIcon: () => (
+                            <View style={[styles.roleIconCircle, { backgroundColor: '#EEF2FF' }]}>
+                              <TerminalGlyph size={16} color="#4F46E5" />
+                            </View>
+                          ),
+                        },
+                        {
+                          id: 'UI/UX Designer',
+                          title: 'UI/UX Designer',
+                          subtitle: 'Figma, Systems',
+                          renderIcon: () => (
+                            <View style={[styles.roleIconCircle, { backgroundColor: '#DCFCE7' }]}>
+                              <PaletteGlyph size={16} color="#059669" />
+                            </View>
+                          ),
+                        },
+                        {
+                          id: 'Full Stack / Founder',
+                          title: 'Full Stack / Founder',
+                          subtitle: '0 to 1 Builder',
+                          renderIcon: () => (
+                            <View style={[styles.roleIconCircle, { backgroundColor: '#F3E8FF' }]}>
+                              <RocketGlyph size={16} color="#7C3AED" />
+                            </View>
+                          ),
+                        },
+                      ].map((item) => {
+                        const isSelected = selectedRole === item.id;
                         return (
                           <TouchableOpacity
-                            key={role}
+                            key={item.id}
                             activeOpacity={0.85}
-                            onPress={() => setSelectedRole(role)}
+                            onPress={() => setSelectedRole(item.id)}
                             style={[
-                              styles.rolePill,
-                              isSelected && styles.rolePillActive,
-                              isSelected && BRUTAL_SHADOWS.xs,
+                              styles.roleCard,
+                              isSelected && styles.roleCardSelected,
                             ]}
                           >
-                            <Text
-                              style={[
-                                styles.rolePillText,
-                                isSelected && styles.rolePillTextActive,
-                              ]}
-                            >
-                              {role}
-                            </Text>
+                            <View style={styles.roleCardHeader}>
+                              {item.renderIcon()}
+                              {isSelected && (
+                                <View style={styles.roleCheckedCircle}>
+                                  <View style={styles.roleCheckmarkStem} />
+                                </View>
+                              )}
+                            </View>
+                            <Text style={styles.roleCardTitle} numberOfLines={1}>{item.title}</Text>
+                            <Text style={styles.roleCardSubtitle} numberOfLines={1}>{item.subtitle}</Text>
                           </TouchableOpacity>
                         );
                       })}
                     </View>
                   </View>
 
-                  {/* Agreement Checkbox */}
+                  {/* Terms & Conditions Checkbox */}
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => setAgreeTerms(!agreeTerms)}
-                    style={styles.checkboxRow}
+                    style={styles.termsRow}
                   >
-                    <View style={[styles.checkboxSquare, agreeTerms && styles.checkboxSquareActive]}>
-                      {agreeTerms && <DoodleCheck size={11} color={COLORS.green} />}
+                    <View style={[styles.termsCheckbox, agreeTerms && styles.termsCheckboxActive]}>
+                      {agreeTerms && (
+                        <View style={styles.termsCheckmark} />
+                      )}
                     </View>
-                    <Text style={styles.checkboxLabel}>
-                      I agree to collaborate honestly & build cool software
+                    <Text style={styles.termsText}>
+                      I agree to the <Text style={styles.termsBold}>Terms of Service</Text> and <Text style={styles.termsBold}>Privacy Policy</Text>, and to uphold community collaboration standards.
                     </Text>
                   </TouchableOpacity>
 
-                  {/* Primary Action Button */}
+                  {/* Submit Button */}
                   <TouchableOpacity
-                    activeOpacity={0.85}
+                    activeOpacity={0.88}
                     onPress={handleSignupSubmit}
                     disabled={isSubmitting}
-                    style={[styles.primarySubmitBtn, BRUTAL_SHADOWS.sm, isSubmitting && { opacity: 0.75 }]}
+                    style={[styles.primaryPillBtn, isSubmitting && { opacity: 0.8 }]}
                     accessibilityRole="button"
                     accessibilityLabel="Create Account"
                   >
                     {isSubmitting ? (
-                      <ActivityIndicator color={COLORS.ink} size="small" />
+                      <ActivityIndicator color={AUTH_THEME.ink} size="small" />
                     ) : (
                       <>
-                        <DoodleStar size={14} color={COLORS.ink} />
-                        <Text style={styles.primarySubmitBtnText}>CREATE ACCOUNT & VERIFY</Text>
+                        <Text style={styles.primaryPillBtnText}>Create Account</Text>
+                        <RightArrowIcon color={AUTH_THEME.ink} size={16} />
                       </>
                     )}
                   </TouchableOpacity>
 
-                  {/* Switch to Login */}
-                  <View style={styles.promptBanner}>
-                    <Text style={styles.promptText}>Already registered?</Text>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={handleOpenLogin}
-                      style={[styles.registerPillBtn, BRUTAL_SHADOWS.xs]}
-                    >
-                      <Text style={styles.registerPillText}>LOG IN</Text>
+                  {/* Switch to Login Link */}
+                  <View style={styles.bottomNavRow}>
+                    <Text style={styles.bottomNavMuted}>Already have an account? </Text>
+                    <TouchableOpacity activeOpacity={0.7} onPress={handleOpenLogin}>
+                      <Text style={styles.bottomNavAction}>Log In</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -912,83 +1049,68 @@ export default function LandingScreen({ onGetStarted }) {
             )}
 
             {/* ============================================================== */}
-            {/* VIEW C: OTP VERIFICATION SCREEN ('ENTER ACCESS CODE')          */}
+            {/* SCREEN 3: OTP VERIFICATION (devd/assets/Redesigned-UI/auth/DevDate - OTP Verification@2x.png) */}
             {/* ============================================================== */}
             {currentView === 'otp' && (
-              <View style={[styles.popArtCard, BRUTAL_SHADOWS.md]}>
-                <View style={[styles.cardRibbonHeader, { backgroundColor: COLORS.yellow }]}>
-                  <View style={styles.ribbonTopRow}>
-                    <View style={styles.verifiedTagPill}>
-                      <Text style={styles.verifiedTagText}>2-STEP VERIFICATION</Text>
-                    </View>
-                    <View style={[styles.verifiedTagPill, { backgroundColor: COLORS.cyan }]}>
-                      <Text style={styles.verifiedTagText}>DEVDATE #2026</Text>
-                    </View>
+              <View style={styles.authViewContainer}>
+                {/* Hero Icon */}
+                <View style={styles.otpHeroSquircle}>
+                  <View style={styles.otpInnerSquircle}>
+                    <MailIcon color={AUTH_THEME.ink} size={28} />
                   </View>
+                </View>
 
-                  {/* Profile Preview Chip */}
-                  <View style={[styles.otpProfileChip, BRUTAL_SHADOWS.xs]}>
-                    <Image
-                      source={{
-                        uri: resolveProfileAvatar('', verificationName || 'Builder', 'voxel-bot'),
-                      }}
-                      style={styles.otpAvatar}
-                    />
+                {/* Title & Dynamic Email Badge */}
+                <Text style={styles.authHeadlineCentered}>Verify your email</Text>
+                <Text style={styles.authSubtitleCentered}>We sent a 6-digit verification code to</Text>
 
-                    <View style={styles.otpProfileInfo}>
-                      <Text style={styles.otpProfileName} numberOfLines={1}>
-                        {verificationName ? verificationName.toUpperCase() : 'NEW BUILDER'}
-                      </Text>
-                      <Text style={styles.otpEmailText} numberOfLines={1}>
-                        {verificationEmail || signupEmail || loginEmail || 'builder@gmail.com'}
-                      </Text>
-                    </View>
-
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setCurrentView(signupEmail ? 'signup' : 'login')}
-                      style={[styles.otpEditCircle, BRUTAL_SHADOWS.xs]}
-                    >
-                      <Text style={styles.otpEditIcon}>EDIT</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <Text style={[styles.comicHeroTitle, { marginTop: 8 }]}>ENTER ACCESS CODE</Text>
-                  <Text style={styles.comicHeroSubtitle}>
-                    6-digit verification code transmitted to your inbox
+                <View style={styles.otpEmailBadge}>
+                  <Text style={styles.otpEmailBadgeAt}>@</Text>
+                  <Text style={styles.otpEmailBadgeText} numberOfLines={1}>
+                    {verificationEmail || signupEmail || loginEmail || 'your email'}
                   </Text>
                 </View>
 
-                {/* OTP Body */}
-                <View style={styles.cardBody}>
-                  <View style={styles.labelRow}>
-                    <Text style={styles.inputLabelText}>6-DIGIT VERIFICATION TOKEN</Text>
-                    <View style={styles.inlineYellowBadge}>
-                      <Text style={styles.inlineYellowBadgeText}>NUMERIC</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => setCurrentView(signupEmail ? 'signup' : 'login')}
+                  style={styles.changeEmailRow}
+                >
+                  <Text style={styles.changeEmailText}>Change email address</Text>
+                  <Text style={styles.changeEmailPencil}>Edit</Text>
+                </TouchableOpacity>
+
+                {/* Elevated Input Card */}
+                <View style={styles.otpCard}>
+                  <View style={styles.otpCardHeader}>
+                    <Text style={styles.otpCardLabel}>ENTER 6-DIGIT CODE</Text>
+                    <View style={styles.enteredPill}>
+                      <KeyIcon color={AUTH_THEME.ink} size={12} />
+                      <Text style={styles.enteredPillText}>
+                        {otpDigits.filter((d) => d !== '').length} of 6 entered
+                      </Text>
                     </View>
                   </View>
 
-                  {/* 6 Digit Input Boxes */}
-                  <View style={styles.otpTokensRow}>
+                  {/* 6 Digit Cells */}
+                  <View style={styles.otpCellsRow}>
                     {otpDigits.map((digit, idx) => {
                       const isFilled = Boolean(digit);
-                      const isActive =
+                      const isCurrent =
                         otpDigits.findIndex((d) => !d) === idx || (idx === 5 && isFilled);
                       return (
                         <View
                           key={idx}
                           style={[
-                            styles.otpBox,
-                            isFilled && styles.otpBoxFilled,
-                            isActive && styles.otpBoxActive,
-                            BRUTAL_SHADOWS.xs,
+                            styles.otpCell,
+                            (isFilled || isCurrent) && styles.otpCellActive,
                           ]}
                         >
                           <TextInput
                             ref={(el) => (otpInputRefs.current[idx] = el)}
                             style={[
-                              styles.otpInputText,
-                              isFilled && styles.otpInputTextFilled,
+                              styles.otpCellInput,
+                              isFilled && styles.otpCellInputFilled,
                             ]}
                             value={digit}
                             onChangeText={(val) => handleOtpDigitChange(val, idx)}
@@ -996,298 +1118,357 @@ export default function LandingScreen({ onGetStarted }) {
                             maxLength={1}
                             keyboardType="numeric"
                             textAlign="center"
+                            placeholder={isFilled ? '' : '-'}
+                            placeholderTextColor={AUTH_THEME.textSubtle}
                           />
                         </View>
                       );
                     })}
                   </View>
 
-                  {/* Resend Row */}
-                  <View style={styles.resendRow}>
-                    <Text style={styles.didntCatchText}>Didn't receive it?</Text>
+                  {/* Card Footer: Expiry info & Spam check */}
+                  <View style={styles.otpCardFooter}>
+                    <Text style={styles.otpExpiryText}>
+                      Expires in 15 minutes
+                    </Text>
+                    <Text style={styles.otpSpamText}>Spam folder?</Text>
+                  </View>
+                </View>
+
+                {/* Resend Cooldown Section */}
+                <View style={styles.resendCenterRow}>
+                  <Text style={styles.didntGetText}>Didn't get the email?</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={handleResendOtp}
+                    disabled={otpCountdown > 0 || isSubmitting}
+                    style={[
+                      styles.resendBadgeBtn,
+                      (otpCountdown > 0 || isSubmitting) && { opacity: 0.75 },
+                    ]}
+                  >
+                    <Text style={styles.resendBadgeText}>
+                      {otpCountdown > 0 ? `Resend in 0:${otpCountdown < 10 ? '0' : ''}${otpCountdown}` : 'Resend Code'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Verify Button */}
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={handleVerifyOtp}
+                  disabled={isSubmitting}
+                  style={[styles.primaryPillBtn, { marginTop: 24 }, isSubmitting && { opacity: 0.8 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Verify and Continue"
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color={AUTH_THEME.ink} size="small" />
+                  ) : (
+                    <>
+                      <Text style={styles.primaryPillBtnText}>Verify & Continue</Text>
+                      <RightArrowIcon color={AUTH_THEME.ink} size={16} />
+                    </>
+                  )}
+                </TouchableOpacity>
+
+                {/* Security Footer Note */}
+                <View style={styles.securityAuditFooter}>
+                  <View style={styles.securityLockRow}>
+                    <LockIcon color={AUTH_THEME.green} size={13} />
+                    <Text style={styles.securityLockText}>256-bit encrypted authentication</Text>
+                  </View>
+                  <View style={styles.securityDivider} />
+                  <Text style={styles.protocolText}>{'<> DevDate Security Protocol'}</Text>
+                </View>
+              </View>
+            )}
+
+            {/* ============================================================== */}
+            {/* SCREEN 4: FORGOT PASSWORD (devd/assets/Redesigned-UI/Others/DevDate - Forgot Password@2x.png) */}
+            {/* ============================================================== */}
+            {currentView === 'forgot_password' && (
+              <View style={styles.authViewContainer}>
+                {/* Hero Badge */}
+                <View style={styles.forgotHeroCircle}>
+                  <KeyIcon color={AUTH_THEME.ink} size={28} />
+                  <View style={styles.forgotGreenDot} />
+                </View>
+
+                {/* Titles */}
+                <Text style={styles.authHeadline}>Forgot password?</Text>
+                <Text style={styles.authSubtitle}>
+                  Enter your registered email address and we'll send you a verification link or recovery code to reset your password.
+                </Text>
+
+                {/* Card Container */}
+                <View style={styles.forgotCard}>
+                  <View style={styles.forgotLabelRow}>
+                    <Text style={styles.fieldLabel}>Email Address</Text>
+                    <Text style={styles.forgotHint}>Work or personal</Text>
+                  </View>
+
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <MailIcon color={AUTH_THEME.textSubtle} size={18} />
+                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={forgotEmail}
+                      onChangeText={(t) => {
+                        setForgotEmail(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="alex@builder.dev"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                    />
+                  </View>
+
+                  <Text style={styles.forgotHelperNote}>
+                    Connected to your GitHub or DevDate builder profile.
+                  </Text>
+
+                  {/* Send Button */}
+                  <TouchableOpacity
+                    activeOpacity={0.88}
+                    onPress={handleForgotPasswordSubmit}
+                    disabled={isSubmitting}
+                    style={[styles.primaryPillBtn, { marginTop: 16 }, isSubmitting && { opacity: 0.8 }]}
+                  >
+                    {isSubmitting ? (
+                      <ActivityIndicator color={AUTH_THEME.ink} size="small" />
+                    ) : (
+                      <>
+                        <Text style={styles.primaryPillBtnText}>Send Reset Instructions</Text>
+                        <RightArrowIcon color={AUTH_THEME.ink} size={16} />
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
+
+                {/* Security Timeline Box */}
+                <View style={styles.securityTimelineCard}>
+                  <View style={styles.timelineHeader}>
+                    
+                    <Text style={styles.timelineTitle}>Security Timeline</Text>
+                  </View>
+                  <Text style={styles.timelineDesc}>
+                    Reset links expire in 15 minutes. Check spam or junk folders if not received within a minute.
+                  </Text>
+                </View>
+
+                {/* Return link */}
+                <View style={styles.bottomNavRow}>
+                  <Text style={styles.bottomNavMuted}>Remember your password? </Text>
+                  <TouchableOpacity activeOpacity={0.7} onPress={handleOpenLogin}>
+                    <Text style={styles.bottomNavAction}>Log In</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Footer Protected badge */}
+                <View style={styles.bottomVerifiedWrap}>
+                  <Text style={styles.bottomVerifiedText}>Protected by DevDate Security & Auth</Text>
+                  <Text style={styles.bottomVersionText}>v2.4.0 | END-TO-END VERIFIED</Text>
+                </View>
+              </View>
+            )}
+
+            {/* ============================================================== */}
+            {/* SCREEN 5: RESET PASSWORD (devd/assets/Redesigned-UI/Others/DevDate - Reset Password@2x.png) */}
+            {/* ============================================================== */}
+            {currentView === 'reset_password' && (
+              <View style={styles.authViewContainer}>
+                {/* Top Callout Box */}
+                <View style={styles.resetCalloutBox}>
+                  <View style={styles.resetCalloutIcon}>
+                    <KeyIcon color={AUTH_THEME.ink} size={20} />
+                  </View>
+                  <View style={styles.resetCalloutCol}>
+                    <Text style={styles.resetCalloutTitle}>Set new password</Text>
+                    <Text style={styles.resetCalloutDesc}>
+                      Create a strong new password for {forgotEmail || 'your account'}. Ensure it meets all security requirements below.
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Form Section */}
+                <View style={styles.formSection}>
+                  <View style={styles.tokenLabelRow}>
+                    <Text style={styles.fieldLabel}>Recovery Token / Code</Text>
+                    <View style={styles.verifiedTokenBadge}>
+                      <Text style={styles.verifiedTokenText}>Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <KeyIcon color={AUTH_THEME.ink} size={16} />
+                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={resetToken}
+                      onChangeText={(t) => {
+                        setResetToken(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="DEV-8942-X"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      autoCapitalize="none"
+                    />
+                  </View>
+
+                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>New Password</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <LockIcon color={AUTH_THEME.textSubtle} size={18} />
+                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={resetPassword}
+                      onChangeText={(t) => {
+                        setResetPassword(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="************"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      secureTextEntry={!showResetPassword}
+                    />
                     <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={handleResendOtp}
-                      disabled={otpCountdown > 0 || isSubmitting}
-                      style={[
-                        styles.resendPillBtn,
-                        (otpCountdown > 0 || isSubmitting) && { opacity: 0.65 },
-                        BRUTAL_SHADOWS.xs,
-                      ]}
+                      activeOpacity={0.7}
+                      onPress={() => setShowResetPassword(!showResetPassword)}
+                      style={styles.passwordToggleBtn}
                     >
-                      <Text style={styles.resendPillText}>
-                        {otpCountdown > 0 ? `RESEND IN ${otpCountdown}S` : 'RESEND CODE'}
-                      </Text>
+                      <EyeIcon isClosed={!showResetPassword} color={AUTH_THEME.textSubtle} size={18} />
                     </TouchableOpacity>
                   </View>
 
-                  {/* Primary Verify Button */}
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleVerifyOtp}
-                    disabled={isSubmitting}
-                    style={[styles.primarySubmitBtn, BRUTAL_SHADOWS.sm, { marginTop: 12 }, isSubmitting && { opacity: 0.75 }]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Verify OTP"
-                  >
-                    {isSubmitting ? (
-                      <ActivityIndicator color={COLORS.ink} size="small" />
-                    ) : (
-                      <>
-                        <DoodleCheck size={14} color={COLORS.ink} />
-                        <Text style={styles.primarySubmitBtnText}>VERIFY & SQUAD UP</Text>
-                      </>
+                  {/* Password Requirements Checklist */}
+                  <View style={styles.passwordChecklist}>
+                    <View style={styles.checkItemRow}>
+                      <CheckCircleIcon checked={isResetLengthValid} size={16} />
+                      <Text style={[styles.checkItemText, isResetLengthValid && styles.checkItemTextActive]}>
+                        At least 8 characters
+                      </Text>
+                    </View>
+                    <View style={styles.checkItemRow}>
+                      <CheckCircleIcon checked={isResetLetterValid} size={16} />
+                      <Text style={[styles.checkItemText, isResetLetterValid && styles.checkItemTextActive]}>
+                        Contains at least one letter
+                      </Text>
+                    </View>
+                    <View style={styles.checkItemRow}>
+                      <CheckCircleIcon checked={isResetNumberValid} size={16} />
+                      <Text style={[styles.checkItemText, isResetNumberValid && styles.checkItemTextActive]}>
+                        Contains at least one number
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Confirm New Password</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.inputIconWrap}>
+                      <LockIcon color={AUTH_THEME.textSubtle} size={18} />
+                    </View>
+                    <TextInput
+                      style={styles.textInputField}
+                      value={confirmResetPassword}
+                      onChangeText={(t) => {
+                        setConfirmResetPassword(t);
+                        setErrorMessage(null);
+                      }}
+                      placeholder="************"
+                      placeholderTextColor={AUTH_THEME.textSubtle}
+                      secureTextEntry={!showResetPassword}
+                    />
+                    {confirmResetPassword.length >= 8 && confirmResetPassword === resetPassword && (
+                      <View style={styles.passwordToggleBtn}>
+                        <CheckCircleIcon checked size={18} />
+                      </View>
                     )}
-                  </TouchableOpacity>
+                  </View>
 
-                  {/* Action Link: Return */}
+                  {confirmResetPassword.length >= 8 && confirmResetPassword === resetPassword && (
+                    <Text style={styles.matchSuccessText}>Passwords match successfully</Text>
+                  )}
+
+                  {/* Reset Password Button */}
                   <TouchableOpacity
-                    onPress={() => setCurrentView('login')}
-                    style={styles.returnLoginLinkWrap}
-                  >
-                    <Text style={styles.returnLoginLink}>{'<- RETURN TO LOGIN'}</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-
-            {/* ============================================================== */}
-            {/* VIEW D: FORGOT PASSWORD ('RECOVER ACCESS KEY')                 */}
-            {/* ============================================================== */}
-            {currentView === 'forgot_password' && (
-              <View style={[styles.popArtCard, BRUTAL_SHADOWS.md]}>
-                <View style={[styles.cardRibbonHeader, { backgroundColor: COLORS.yellow }]}>
-                  <View style={styles.ribbonTopRow}>
-                    <View style={styles.verifiedTagPill}>
-                      <Text style={styles.verifiedTagText}>KEY RECOVERY</Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.comicHeroTitle}>RECOVER ACCESS KEY</Text>
-                  <Text style={styles.comicHeroSubtitle}>
-                    Enter your email to receive a password recovery token
-                  </Text>
-                </View>
-
-                <View style={styles.cardBody}>
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>REGISTERED EMAIL</Text>
-                    </View>
-                    <View style={styles.inputWrapper}>
-                      <Text style={styles.terminalPrompt}>{'>'}</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        value={forgotEmail}
-                        onChangeText={(t) => {
-                          setForgotEmail(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="alex.chen@gmail.com"
-                        placeholderTextColor={COLORS.textLight}
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                      />
-                    </View>
-                  </View>
-
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleForgotPasswordSubmit}
-                    disabled={isSubmitting}
-                    style={[styles.primarySubmitBtn, BRUTAL_SHADOWS.sm, isSubmitting && { opacity: 0.75 }]}
-                  >
-                    {isSubmitting ? (
-                      <ActivityIndicator color={COLORS.ink} size="small" />
-                    ) : (
-                      <>
-                        <DoodleArrow direction="right" size={14} color={COLORS.ink} />
-                        <Text style={styles.primarySubmitBtnText}>SEND RECOVERY TOKEN</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-
-                  {/* Have token shortcut */}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => handleOpenResetPassword()}
-                    style={[styles.secondarySubmitBtn, BRUTAL_SHADOWS.xs, { marginTop: 10 }]}
-                  >
-                    <Text style={styles.secondarySubmitBtnText}>I HAVE A TOKEN --- RESET KEY</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => setCurrentView('login')}
-                    style={styles.returnLoginLinkWrap}
-                  >
-                    <Text style={styles.returnLoginLink}>{'<- RETURN TO LOGIN'}</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-
-            {/* ============================================================== */}
-            {/* VIEW E: RESET PASSWORD ('SET NEW ACCESS KEY')                  */}
-            {/* ============================================================== */}
-            {currentView === 'reset_password' && (
-              <View style={[styles.popArtCard, BRUTAL_SHADOWS.md]}>
-                <View style={[styles.cardRibbonHeader, { backgroundColor: COLORS.cyan }]}>
-                  <View style={styles.ribbonTopRow}>
-                    <View style={styles.verifiedTagPill}>
-                      <Text style={styles.verifiedTagText}>SECURE RESET</Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.comicHeroTitle}>SET NEW ACCESS KEY</Text>
-                  <Text style={styles.comicHeroSubtitle}>
-                    Enter the token from your email and your new password
-                  </Text>
-                </View>
-
-                <View style={styles.cardBody}>
-                  {forgotEmail ? (
-                    <View style={{ backgroundColor: '#FAF6EB', borderWidth: 2, borderColor: COLORS.borderBlack, borderRadius: 10, padding: 10, marginBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: COLORS.textMuted }}>RECOVERY FOR:</Text>
-                      <Text style={{ fontSize: 12, fontWeight: '900', color: COLORS.ink }}>{forgotEmail}</Text>
-                    </View>
-                  ) : null}
-
-                  {/* Token Input */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>RECOVERY TOKEN</Text>
-                    </View>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.textInput}
-                        value={resetToken}
-                        onChangeText={(t) => {
-                          setResetToken(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="Paste token from email"
-                        placeholderTextColor={COLORS.textLight}
-                        autoCapitalize="none"
-                      />
-                    </View>
-                  </View>
-
-                  {/* New Password */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>NEW ACCESS KEY (PASSWORD)</Text>
-                    </View>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.textInput}
-                        value={resetPassword}
-                        onChangeText={(t) => {
-                          setResetPassword(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="At least 6 characters"
-                        placeholderTextColor={COLORS.textLight}
-                        secureTextEntry={!showResetPassword}
-                      />
-                      <TouchableOpacity
-                        onPress={() => setShowResetPassword(!showResetPassword)}
-                        style={styles.toggleVisibilityBtn}
-                      >
-                        <Text style={styles.toggleVisibilityText}>
-                          {showResetPassword ? 'HIDE' : 'SHOW'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  {/* Confirm Password */}
-                  <View style={styles.inputGroup}>
-                    <View style={styles.labelRow}>
-                      <Text style={styles.inputLabelText}>CONFIRM NEW KEY</Text>
-                    </View>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.textInput}
-                        value={confirmResetPassword}
-                        onChangeText={(t) => {
-                          setConfirmResetPassword(t);
-                          setErrorMessage(null);
-                        }}
-                        placeholder="Re-enter new key"
-                        placeholderTextColor={COLORS.textLight}
-                        secureTextEntry={!showResetPassword}
-                      />
-                    </View>
-                  </View>
-
-                  <TouchableOpacity
-                    activeOpacity={0.85}
+                    activeOpacity={0.88}
                     onPress={handleResetPasswordSubmit}
                     disabled={isSubmitting}
-                    style={[styles.primarySubmitBtn, BRUTAL_SHADOWS.sm, isSubmitting && { opacity: 0.75 }]}
+                    style={[styles.primaryPillBtn, { marginTop: 20 }, isSubmitting && { opacity: 0.8 }]}
                   >
                     {isSubmitting ? (
-                      <ActivityIndicator color={COLORS.ink} size="small" />
+                      <ActivityIndicator color={AUTH_THEME.ink} size="small" />
                     ) : (
                       <>
-                        <DoodleCheck size={14} color={COLORS.ink} />
-                        <Text style={styles.primarySubmitBtnText}>UPDATE ACCESS KEY</Text>
+                        <Text style={styles.primaryPillBtnText}>Reset Password</Text>
+                        <RightArrowIcon color={AUTH_THEME.ink} size={16} />
                       </>
                     )}
                   </TouchableOpacity>
 
-                  {/* Resend / Change email option */}
+                  {/* Return to Log In Link */}
                   <TouchableOpacity
-                    onPress={() => setCurrentView('forgot_password')}
-                    style={[styles.returnLoginLinkWrap, { marginTop: 6 }]}
+                    activeOpacity={0.7}
+                    onPress={handleOpenLogin}
+                    style={styles.returnLoginBtn}
                   >
-                    <Text style={[styles.returnLoginLink, { color: COLORS.coral, fontSize: 11 }]}>
-                      {'RESEND OR CHANGE RECOVERY EMAIL'}
-                    </Text>
+                    <Text style={styles.returnLoginBtnText}>{'<- Return to Log In'}</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => setCurrentView('login')}
-                    style={styles.returnLoginLinkWrap}
-                  >
-                    <Text style={styles.returnLoginLink}>{'<- RETURN TO LOGIN'}</Text>
-                  </TouchableOpacity>
+                  {/* Security Footer Pill */}
+                  <View style={styles.securityPillRow}>
+                    <LockIcon color={AUTH_THEME.textSubtle} size={13} />
+                    <Text style={styles.securityPillText}>256-bit encrypted credential sync</Text>
+                  </View>
                 </View>
               </View>
             )}
           </ScrollView>
         </KeyboardAvoidingView>
 
-        {/* Celebratory Modal on OTP Success - loaded lazily on demand */}
+        {/* Dynamic OTP Success Modal */}
         {showSuccessModal && (
-          <React.Suspense fallback={null}>
-            <OtpSuccessModal
-              visible={showSuccessModal}
-              onClose={handleOtpSuccessModalDone}
-              onEnterDiscord={handleOtpSuccessModalDone}
-              onViewProfile={handleOtpSuccessModalDone}
-              primaryButtonText="ENTER DEVDATE & DISCOVER ➔"
-              secondaryButtonText="VIEW SQUAD DETAILS"
-            />
-          </React.Suspense>
+          <OtpSuccessModal
+            visible={showSuccessModal}
+            onClose={handleOtpSuccessModalDone}
+            onProceed={handleOtpSuccessModalDone}
+            email={verificationEmail || signupEmail || loginEmail}
+            primaryButtonText="Proceed ->"
+          />
         )}
       </SafeAreaView>
     </View>
   );
 }
 
-// ============================================================================
-// STYLES — Pop Art x Doodle Art Aesthetic System
-// ============================================================================
+/* ========================================================================= */
+/* STYLES - Exact Alignment with Redesigned Authentication Images            */
+/* ========================================================================= */
+
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.creamBg,
+    backgroundColor: AUTH_THEME.canvas,
+  },
+  safeAreaContainer: {
+    flex: 1,
+    backgroundColor: AUTH_THEME.canvas,
+  },
+  keyboardAvoid: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
   },
 
-  // ========= VIDEO BACKGROUND =========
+  // ========= VIDEO BACKGROUND (LANDING) =========
   videoBgContainer: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 0,
@@ -1301,788 +1482,829 @@ const styles = StyleSheet.create({
   },
   videoOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.52)',
-  },
-  videoTextWhite: {
-    color: '#FFFFFF',
-    textShadowColor: 'rgba(0, 0, 0, 0.6)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  videoSubtextWhite: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    textShadowColor: 'rgba(0, 0, 0, 0.4)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   landingCtaContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 24,
-    paddingBottom: 48,
-    zIndex: 2,
-  },
-  safeAreaContainer: {
     flex: 1,
+    justifyContent: 'flex-end',
+    zIndex: 10,
   },
-  keyboardAvoid: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 40,
-  },
-
-  // ========= LANDING VIEW STYLES =========
-  landingScroll: {
-    flex: 1,
-  },
-  landingScrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 40,
-  },
-  topBrandBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  logoBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  logoCodeIcon: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BORDER_RADIUS.xs,
-    borderWidth: BORDERS.thin,
-  },
-  logoText: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 1,
-  },
-  heroSection: {
-    alignItems: 'center',
-    marginBottom: 18,
-  },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginBottom: 10,
-  },
-  heroPillText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  heroTitle: {
-    fontSize: 34,
-    fontWeight: '900',
-    color: COLORS.ink,
-    textAlign: 'center',
-    letterSpacing: 0.5,
-    lineHeight: 38,
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginTop: 4,
-    maxWidth: 340,
-  },
-
-  // Browser Frame
-  sketchWindowFrame: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    overflow: 'hidden',
-    marginBottom: 18,
-  },
-  windowTopBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.yellow,
-    borderBottomWidth: BORDERS.regular,
-    borderBottomColor: COLORS.borderBlack,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  windowDotsRow: {
-    flexDirection: 'row',
-    gap: 5,
-  },
-  windowDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    borderWidth: 1.2,
-    borderColor: COLORS.borderBlack,
-  },
-  windowTitlePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  miniWindowCode: {
-    paddingHorizontal: 3,
-    paddingVertical: 1,
-    borderRadius: 2,
-  },
-  windowTitleText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: COLORS.ink,
-  },
-  windowContent: {
-    backgroundColor: COLORS.creamDark,
-    padding: 14,
-  },
-  previewCoFounders: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 10,
-  },
-  miniDevCard: {
-    flex: 1,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    padding: 8,
-    alignItems: 'center',
-  },
-  miniDevAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    marginBottom: 4,
-    backgroundColor: COLORS.creamDark,
-  },
-  miniDevName: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    textAlign: 'center',
-  },
-  miniDevRole: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-    marginBottom: 4,
-  },
-  miniTagPill: {
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  miniTagText: {
-    fontSize: 8.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  matchBurstWrap: {
-    alignItems: 'center',
-    position: 'relative',
-  },
-  matchBurstCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  matchBurstPercent: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    lineHeight: 13,
-  },
-  matchBurstLabel: {
-    fontSize: 7.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  burstSparkle: {
-    position: 'absolute',
-    top: -8,
-    right: -6,
-  },
-  annotationBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  annotationText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-
-  // Feature highlight pills
-  featuresRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 20,
-    flexWrap: 'wrap',
-  },
-  featurePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  featurePillText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
-  },
-
-  // Action Buttons
   actionButtonsWrap: {
-    gap: 10,
-    marginBottom: 20,
+    width: '100%',
+    gap: 12,
   },
   primaryLandingBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 14,
+    gap: 8,
+    backgroundColor: AUTH_THEME.yellow,
+    borderRadius: 28,
+    height: 56,
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   primaryLandingBtnText: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 1,
+    fontSize: 16,
+    fontWeight: '800',
+    color: AUTH_THEME.ink,
+    letterSpacing: 0.5,
   },
   secondaryLandingBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    borderRadius: 28,
+    height: 52,
+    width: '100%',
   },
   secondaryLandingBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  landingFooter: {
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  landingFooterText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: COLORS.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
 
-  // ========= AUTH CARD & FORM STYLES =========
-  popArtCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    overflow: 'hidden',
-  },
-  cardRibbonHeader: {
-    backgroundColor: COLORS.cyan,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 14,
-    borderBottomWidth: BORDERS.heavy,
-    borderBottomColor: COLORS.borderBlack,
-    position: 'relative',
-  },
-  ribbonTopRow: {
+  // ========= UNIVERSAL TOP BAR =========
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  verifiedTagPill: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: AUTH_THEME.white,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  verifiedTagText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  comicHeroTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  comicHeroSubtitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.ink,
-    marginTop: 2,
-  },
-  bamSticker: {
-    position: 'absolute',
-    right: 14,
-    bottom: -10,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    transform: [{ rotate: '8deg' }],
-  },
-  bamStickerText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    fontStyle: 'italic',
-  },
-
-  // Dual Tabs
-  tabsContainer: {
+  brandCenter: {
     flexDirection: 'row',
-    borderBottomWidth: BORDERS.regular,
-    borderBottomColor: COLORS.borderBlack,
+    alignItems: 'center',
+    gap: 8,
   },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 11,
+  logoCircle: {
+    backgroundColor: AUTH_THEME.yellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabActive: {
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.yellow,
-  },
-  tabActiveText: {
-    fontSize: 12,
+  logoGlyph: {
+    color: AUTH_THEME.ink,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
+    letterSpacing: -1,
   },
-  tabInactive: {
-    backgroundColor: COLORS.creamDark,
+  brandText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    letterSpacing: -0.3,
   },
-  tabInactiveText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.textMuted,
+  stepBadge: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+  },
+  stepBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#92400E',
   },
 
-  // Card Form Body
-  cardBody: {
-    padding: 16,
+  // ========= AUTH VIEW CONTENT =========
+  authViewContainer: {
+    paddingTop: 12,
   },
-  inputGroup: {
-    marginBottom: 12,
-  },
-  labelRow: {
+  authBanner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    backgroundColor: AUTH_THEME.tint,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.tintBorder,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 20,
+    gap: 12,
+  },
+  bannerIconSquare: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: AUTH_THEME.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerTextCol: {
+    flex: 1,
+  },
+  bannerPill: {
+    backgroundColor: '#E0E7FF',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
     marginBottom: 4,
   },
-  inputLabelText: {
-    fontSize: 10.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.4,
-  },
-  forgotKeyLink: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: COLORS.coral,
-    textDecorationLine: 'underline',
-  },
-  pickOneText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: COLORS.textMuted,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 10,
-    minHeight: 44,
-  },
-  terminalPrompt: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: COLORS.coral,
-    marginRight: 6,
-  },
-  textInput: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.ink,
-    paddingVertical: 8,
-  },
-  toggleVisibilityBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-  },
-  toggleVisibilityText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-
-  // Checkbox
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginVertical: 8,
-  },
-  checkboxSquare: {
-    width: 18,
-    height: 18,
-    borderRadius: 3,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxSquareActive: {
-    backgroundColor: COLORS.lime,
-  },
-  checkboxLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.ink,
-    flex: 1,
-  },
-
-  // Role selector pills
-  rolePillsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  rolePill: {
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  rolePillActive: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-  },
-  rolePillText: {
+  bannerPillText: {
     fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.textMuted,
-  },
-  rolePillTextActive: {
-    color: COLORS.ink,
-  },
-
-  // Action Buttons
-  primarySubmitBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 13,
-    marginTop: 6,
-  },
-  primarySubmitBtnText: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: COLORS.ink,
+    fontWeight: '800',
+    color: '#4338CA',
     letterSpacing: 0.5,
   },
-  secondarySubmitBtn: {
+  bannerPromptText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: AUTH_THEME.ink,
+  },
+  authHeadline: {
+    fontSize: 30,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    letterSpacing: -0.5,
+    marginBottom: 6,
+  },
+  authSubtitle: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: AUTH_THEME.textMuted,
+    marginBottom: 24,
+  },
+  authHeadlineCentered: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    textAlign: 'center',
+    letterSpacing: -0.4,
+    marginBottom: 6,
+  },
+  authSubtitleCentered: {
+    fontSize: 14.5,
+    color: AUTH_THEME.textMuted,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+
+  // ========= FORM FIELDS =========
+  formSection: {
+    width: '100%',
+  },
+  fieldLabel: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: AUTH_THEME.ink,
+    marginBottom: 8,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: AUTH_THEME.white,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.border,
+    borderRadius: 14,
+    height: 52,
+    paddingHorizontal: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  inputIconWrap: {
+    marginRight: 10,
+  },
+  textInputField: {
+    flex: 1,
+    fontSize: 15,
+    color: AUTH_THEME.ink,
+    paddingVertical: 0,
+  },
+  passwordToggleBtn: {
+    padding: 6,
+  },
+
+  // ========= LOGIN SPECIFICS =========
+  optionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginTop: 14,
+    marginBottom: 24,
+  },
+  forgotPasswordLink: {
+    fontSize: 13,
+    color: AUTH_THEME.textMuted,
+    fontWeight: '500',
+  },
+
+  // ========= BUTTONS & LINKS =========
+  primaryPillBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 11,
+    gap: 8,
+    backgroundColor: AUTH_THEME.yellow,
+    borderRadius: 28,
+    height: 54,
+    width: '100%',
+    shadowColor: AUTH_THEME.yellow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  secondarySubmitBtnText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
-  },
-
-  // Prompt banner
-  promptBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.creamDark,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginTop: 14,
-  },
-  promptText: {
-    fontSize: 10.5,
+  primaryPillBtnText: {
+    fontSize: 16,
     fontWeight: '700',
-    color: COLORS.ink,
+    color: AUTH_THEME.ink,
+    letterSpacing: 0.2,
   },
-  registerPillBtn: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  registerPillText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-
-  // ========= OTP SPECIFIC STYLES =========
-  otpProfileChip: {
+  bottomNavRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    padding: 8,
-    marginTop: 8,
+    justifyContent: 'center',
+    marginTop: 22,
+  },
+  bottomNavMuted: {
+    fontSize: 14,
+    color: AUTH_THEME.textMuted,
+  },
+  bottomNavAction: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    textDecorationLine: 'underline',
+  },
+
+  // ========= SIGN UP SPECIFICS =========
+  matchmakingPill: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+  },
+  matchmakingPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  passwordChecklist: {
+    marginTop: 10,
+    gap: 6,
+  },
+  checkItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
-  otpAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    backgroundColor: COLORS.creamDark,
+  checkItemText: {
+    fontSize: 12.5,
+    color: AUTH_THEME.textSubtle,
   },
-  otpProfileInfo: {
-    flex: 1,
+  checkItemTextActive: {
+    color: AUTH_THEME.green,
+    fontWeight: '500',
   },
-  otpProfileName: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
+  roleSectionWrap: {
+    marginTop: 20,
+    marginBottom: 16,
   },
-  otpEmailText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.textMuted,
+  roleSubtext: {
+    fontSize: 12.5,
+    color: AUTH_THEME.textMuted,
+    marginBottom: 12,
   },
-  otpEditCircle: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  otpEditIcon: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  inlineYellowBadge: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  inlineYellowBadgeText: {
-    fontSize: 8.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  otpTokensRow: {
+  roleGrid2x2: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
-    marginVertical: 10,
+    flexWrap: 'wrap',
+    gap: 12,
   },
-  otpBox: {
-    flex: 1,
-    aspectRatio: 0.88,
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
+  roleCard: {
+    width: (SCREEN_W - 60) / 2,
+    backgroundColor: AUTH_THEME.white,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.border,
+    borderRadius: 16,
+    padding: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  roleCardSelected: {
+    borderColor: AUTH_THEME.yellow,
+    borderWidth: 2,
+    backgroundColor: '#FFFDF7',
+  },
+  roleCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  roleIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  otpBoxActive: {
-    backgroundColor: COLORS.yellow,
-    borderColor: COLORS.borderBlack,
-  },
-  otpBoxFilled: {
-    backgroundColor: COLORS.lime,
-  },
-  otpInputText: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: COLORS.ink,
-    width: '100%',
-    textAlign: 'center',
-  },
-  otpInputTextFilled: {
-    color: COLORS.ink,
-  },
-  resendRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  roleCheckedCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#78350F',
     alignItems: 'center',
-    marginVertical: 8,
+    justifyContent: 'center',
   },
-  didntCatchText: {
+  roleCheckmarkStem: {
+    width: 8,
+    height: 4.5,
+    borderLeftWidth: 1.8,
+    borderBottomWidth: 1.8,
+    borderColor: '#FFFFFF',
+    transform: [{ rotate: '-45deg' }, { translateY: -0.5 }],
+  },
+  roleCardTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    marginBottom: 2,
+  },
+  roleCardSubtitle: {
+    fontSize: 11.5,
+    color: AUTH_THEME.textSubtle,
+  },
+  termsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginVertical: 14,
+  },
+  termsCheckbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: AUTH_THEME.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+    marginTop: 2,
+  },
+  termsCheckboxActive: {
+    backgroundColor: '#78350F',
+    borderColor: '#78350F',
+  },
+  termsCheckmark: {
+    width: 8,
+    height: 4.5,
+    borderLeftWidth: 1.8,
+    borderBottomWidth: 1.8,
+    borderColor: '#FFFFFF',
+    transform: [{ rotate: '-45deg' }, { translateY: -0.5 }],
+  },
+  termsText: {
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: AUTH_THEME.textMuted,
+  },
+  termsBold: {
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+  },
+
+  // ========= OTP SPECIFICS =========
+  otpHeroSquircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: AUTH_THEME.yellow,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 16,
+    backgroundColor: '#FFFDF5',
+  },
+  otpInnerSquircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: AUTH_THEME.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpEmailBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: AUTH_THEME.tint,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    alignSelf: 'center',
+    marginBottom: 8,
+  },
+  otpEmailBadgeAt: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4F46E5',
+    marginRight: 4,
+  },
+  otpEmailBadgeText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: AUTH_THEME.ink,
+  },
+  changeEmailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    marginBottom: 20,
+    gap: 4,
+  },
+  changeEmailText: {
+    fontSize: 13,
+    color: '#2563EB',
+    fontWeight: '600',
+  },
+  changeEmailPencil: {
+    fontSize: 13,
+    color: '#2563EB',
+  },
+  otpCard: {
+    backgroundColor: AUTH_THEME.white,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  otpCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  otpCardLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textMuted,
+    color: AUTH_THEME.textSubtle,
+    letterSpacing: 0.8,
   },
-  resendPillBtn: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
+  enteredPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
     paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    gap: 4,
+  },
+  enteredPillText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  otpCellsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  otpCell: {
+    width: 44,
+    height: 48,
+    borderRadius: 22,
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1.5,
+    borderColor: AUTH_THEME.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpCellActive: {
+    borderColor: AUTH_THEME.yellow,
+    backgroundColor: '#FFFFFF',
+  },
+  otpCellInput: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    width: '100%',
+    height: '100%',
+    textAlign: 'center',
+  },
+  otpCellInputFilled: {
+    color: AUTH_THEME.ink,
+  },
+  otpCardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  otpExpiryText: {
+    fontSize: 12,
+    color: AUTH_THEME.textMuted,
+  },
+  otpSpamText: {
+    fontSize: 12,
+    color: AUTH_THEME.textMuted,
+    textDecorationLine: 'underline',
+  },
+  resendCenterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+    gap: 8,
+  },
+  didntGetText: {
+    fontSize: 13,
+    color: AUTH_THEME.textMuted,
+  },
+  resendBadgeBtn: {
+    backgroundColor: AUTH_THEME.tint,
+    borderRadius: 12,
+    paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  resendPillText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
+  resendBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4F46E5',
   },
-  returnLoginLinkWrap: {
+  securityAuditFooter: {
     alignItems: 'center',
-    marginTop: 14,
+    marginTop: 28,
   },
-  returnLoginLink: {
+  securityLockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  securityLockText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: AUTH_THEME.textMuted,
+  },
+  securityDivider: {
+    width: 120,
+    height: 1,
+    backgroundColor: AUTH_THEME.border,
+    marginVertical: 10,
+  },
+  protocolText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
+    fontWeight: '600',
+    color: AUTH_THEME.textSubtle,
     letterSpacing: 0.3,
+  },
+
+  // ========= FORGOT PASSWORD SPECIFICS =========
+  forgotHeroCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  forgotGreenDot: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: AUTH_THEME.green,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  forgotCard: {
+    backgroundColor: AUTH_THEME.white,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+    marginBottom: 16,
+  },
+  forgotLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  forgotHint: {
+    fontSize: 12,
+    color: AUTH_THEME.textSubtle,
+  },
+  forgotHelperNote: {
+    fontSize: 11.5,
+    color: AUTH_THEME.textSubtle,
+    marginTop: 8,
+  },
+  securityTimelineCard: {
+    backgroundColor: AUTH_THEME.tint,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.tintBorder,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 16,
+  },
+  timelineHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  timelineClock: {
+    fontSize: 14,
+  },
+  timelineTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+  },
+  timelineDesc: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: AUTH_THEME.textMuted,
+  },
+  bottomVerifiedWrap: {
+    alignItems: 'center',
+    marginTop: 32,
+  },
+  bottomVerifiedText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: AUTH_THEME.textMuted,
+    marginBottom: 2,
+  },
+  bottomVersionText: {
+    fontSize: 10,
+    color: AUTH_THEME.textSubtle,
+    letterSpacing: 0.5,
+  },
+
+  // ========= RESET PASSWORD SPECIFICS =========
+  resetCalloutBox: {
+    flexDirection: 'row',
+    backgroundColor: '#F9FAFB',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: AUTH_THEME.border,
+    gap: 12,
+  },
+  resetCalloutIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resetCalloutCol: {
+    flex: 1,
+  },
+  resetCalloutTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: AUTH_THEME.ink,
+    marginBottom: 4,
+  },
+  resetCalloutDesc: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: AUTH_THEME.textMuted,
+  },
+  tokenLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  verifiedTokenBadge: {
+    backgroundColor: AUTH_THEME.greenBg,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  verifiedTokenText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: AUTH_THEME.green,
+  },
+  matchSuccessText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: AUTH_THEME.green,
+    marginTop: 6,
+  },
+  returnLoginBtn: {
+    alignSelf: 'center',
+    marginTop: 18,
+    padding: 6,
+  },
+  returnLoginBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2563EB',
+  },
+  securityPillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    alignSelf: 'center',
+    marginTop: 16,
+    gap: 6,
+  },
+  securityPillText: {
+    fontSize: 11.5,
+    color: AUTH_THEME.textSubtle,
+    fontWeight: '500',
   },
 
   // ========= FEEDBACK BANNERS =========
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEE2E2',
-    borderWidth: BORDERS.regular,
-    borderColor: '#EF4444',
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 12,
+    backgroundColor: AUTH_THEME.redBg,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  errorDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: AUTH_THEME.red,
+    marginRight: 8,
   },
   errorBoxText: {
     flex: 1,
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#991B1B',
+    fontSize: 13,
+    color: AUTH_THEME.red,
+    fontWeight: '500',
   },
   successBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    borderWidth: BORDERS.regular,
-    borderColor: '#22C55E',
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 12,
+    backgroundColor: AUTH_THEME.greenBg,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  successDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: AUTH_THEME.green,
+    marginRight: 8,
   },
   successBoxText: {
     flex: 1,
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#166534',
+    fontSize: 13,
+    color: AUTH_THEME.green,
+    fontWeight: '500',
   },
 });

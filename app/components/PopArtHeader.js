@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import { COLORS, POP_PALETTE, POP_SHADOWS, BORDER_RADIUS, BORDERS } from '../styles/theme';
+import { COLORS, POP_SHADOWS, BORDER_RADIUS, BORDERS } from '../styles/theme';
 import { DoodleStar } from './DoodleElements';
 
 export default function PopArtHeader({

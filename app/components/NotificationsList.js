@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,33 +7,57 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
-import { COLORS, BORDERS, BORDER_RADIUS, BRUTAL_SHADOWS, FONTS, SPACING } from '../styles/theme';
-import ComicBadge from './ComicBadge';
-import { DoodleStar, DoodleCode, DoodleCheck } from './DoodleElements';
+import { DoodleCheck, DoodleSparkle } from './DoodleElements';
 import NotificationCard from './NotificationCard';
 import { useApp } from '../context/AppContext';
 
 /**
- * Reusable Notifications Feed with Pop Art x Doodle Art styling.
- * Used in ChatsScreen and HomeScreen's notifications modal.
+ * Modern Notifications Feed with All / Unread Segmented Filters
+ * Direct implementation of devd/assets/Redesigned-UI/Modals-notification/DevDate - Notifications Sheet@2x.png
  * ZERO Unicode emojis.
  */
 export default function NotificationsList({
   onSelectNotification,
-  showHeader = true,
+  onOpenPreferences = null,
   contentContainerStyle,
   style,
 }) {
   const {
-    notifications,
-    unreadNotificationsCount,
-    notificationsLoading,
+    notifications = [],
+    unreadNotificationsCount = 0,
+    notificationsLoading = false,
     loadNotifications,
     markNotificationAsRead,
     markAllNotificationsRead,
     setActiveChatId,
   } = useApp();
+
+  const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'UNREAD'
+
+  // Ensure fresh notifications are loaded whenever the feed mounts
+  useEffect(() => {
+    if (loadNotifications) {
+      loadNotifications();
+    }
+  }, []);
+
+  // Dynamic counter calculations from actual notification documents
+  const actualUnreadCount = useMemo(() => {
+    const calculated = notifications.filter((n) => !n.read && !n.readAt).length;
+    return Math.max(calculated, unreadNotificationsCount || 0);
+  }, [notifications, unreadNotificationsCount]);
+
+  const allCount = notifications.length;
+
+  // Filtered dispatches based on active segment
+  const displayedNotifications = useMemo(() => {
+    if (activeTab === 'UNREAD') {
+      return notifications.filter((n) => !n.read && !n.readAt);
+    }
+    return notifications;
+  }, [notifications, activeTab]);
 
   const handlePress = async (n) => {
     if (markNotificationAsRead && n?.id) {
@@ -48,31 +72,43 @@ export default function NotificationsList({
 
   return (
     <View style={[styles.container, style]}>
-      {/* Top Action / Status Bar */}
-      {showHeader && (
-        <View style={styles.statusBar}>
-          <View style={styles.statusLeft}>
-            <View style={[styles.unreadCountBadge, unreadNotificationsCount > 0 ? styles.unreadCountActive : styles.unreadCountZero]}>
-              <Text style={styles.unreadCountText}>
-                {unreadNotificationsCount > 0 ? `${unreadNotificationsCount} UNREAD` : 'ALL READ'}
-              </Text>
-            </View>
-          </View>
+      {/* ── Subheader Controls: Segmented Filter & Mark All Read ── */}
+      <View style={styles.filterBar}>
+        <View style={styles.segmentContainer}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setActiveTab('ALL')}
+            style={[styles.segmentBtn, activeTab === 'ALL' && styles.segmentBtnActive]}
+          >
+            <Text style={[styles.segmentText, activeTab === 'ALL' && styles.segmentTextActive]}>
+              All ({allCount})
+            </Text>
+          </TouchableOpacity>
 
-          {unreadNotificationsCount > 0 && (
-            <TouchableOpacity
-              activeOpacity={0.82}
-              onPress={markAllNotificationsRead}
-              style={[styles.markAllBtn, BRUTAL_SHADOWS.xs]}
-            >
-              <DoodleCheck size={11} color={COLORS.ink} />
-              <Text style={styles.markAllBtnText}>MARK ALL READ</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setActiveTab('UNREAD')}
+            style={[styles.segmentBtn, activeTab === 'UNREAD' && styles.segmentBtnActive]}
+          >
+            <Text style={[styles.segmentText, activeTab === 'UNREAD' && styles.segmentTextActive]}>
+              Unread ({actualUnreadCount})
+            </Text>
+          </TouchableOpacity>
         </View>
-      )}
 
-      {/* Notifications Scroll Feed */}
+        {actualUnreadCount > 0 && (
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={markAllNotificationsRead}
+            style={styles.markAllBtn}
+          >
+            <DoodleCheck size={11} color="#4B5563" />
+            <Text style={styles.markAllText}>Mark all as read</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* ── Notifications Scroll Feed ── */}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
@@ -83,41 +119,33 @@ export default function NotificationsList({
             onRefresh={() => {
               if (loadNotifications) loadNotifications();
             }}
-            tintColor={COLORS.ink}
-            colors={[COLORS.yellow, COLORS.cyan]}
+            tintColor="#4B5563"
+            colors={['#F5B731', '#2563EB']}
           />
         }
       >
         {notificationsLoading && notifications.length === 0 ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="small" color={COLORS.ink} />
-            <Text style={styles.loadingText}>FETCHING DISPATCHES...</Text>
+            <ActivityIndicator size="small" color="#2563EB" />
+            <Text style={styles.loadingText}>Fetching dispatches...</Text>
           </View>
-        ) : notifications.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyDoodleRow}>
-              <DoodleStar size={24} color={COLORS.yellow} />
-              <DoodleCode symbol="//" bgColor={COLORS.creamDark} color={COLORS.ink} />
-              <DoodleStar size={18} color={COLORS.coral} />
+        ) : displayedNotifications.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <View style={styles.emptyIconWrap}>
+              <DoodleSparkle size={26} color="#F5B731" />
             </View>
 
-            <Text style={styles.emptyTitle}>ALL CAUGHT UP!</Text>
-            <Text style={styles.emptySubtitle}>
-              You have no new notifications. Incoming invitations, match alerts, and messages will arrive here in realtime.
+            <Text style={styles.emptyTitle}>
+              {activeTab === 'UNREAD' ? 'Zero Unread Dispatches' : 'All Caught Up!'}
             </Text>
-
-            <View style={styles.emptyBadgeWrap}>
-              <ComicBadge
-                text="SYSTEM READY // 0 ALERTS"
-                color={COLORS.lime}
-                textColor={COLORS.ink}
-                size="sm"
-                rotate="-1deg"
-              />
-            </View>
+            <Text style={styles.emptySubtitle}>
+              {activeTab === 'UNREAD'
+                ? 'You have reviewed all incoming notifications. Switch to "All" to view previous dispatches.'
+                : 'Incoming squad invitations, mutual matches, and messages will appear here in real-time.'}
+            </Text>
           </View>
         ) : (
-          notifications.map((notif) => (
+          displayedNotifications.map((notif) => (
             <NotificationCard
               key={notif.id}
               notification={notif}
@@ -126,6 +154,22 @@ export default function NotificationsList({
           ))
         )}
       </ScrollView>
+
+      {/* Optional Notification Preferences Footer (only when destination exists) */}
+      {onOpenPreferences ? (
+        <View style={styles.footerWrap}>
+          <TouchableOpacity
+            activeOpacity={0.84}
+            onPress={onOpenPreferences}
+            style={styles.prefBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Notification Preferences"
+          >
+            <DoodleSparkle size={14} color="#92400E" />
+            <Text style={styles.prefBtnText}>Notification Preferences</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -134,115 +178,143 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: '100%',
-    backgroundColor: 'transparent',
+    minHeight: 380,
+    backgroundColor: '#FFFFFF',
   },
-  statusBar: {
+  filterBar: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderBottomWidth: BORDERS.thin,
-    borderBottomColor: 'rgba(24, 24, 27, 0.12)',
-    backgroundColor: COLORS.creamLight,
-    width: '100%',
-    borderRadius: 8,
-    marginBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0, 0, 0, 0.05)',
+    backgroundColor: '#FFFFFF',
   },
-  statusLeft: {
+  segmentContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 20,
+    padding: 3,
   },
-  unreadCountBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BORDER_RADIUS.pill,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBlack,
+  segmentBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
   },
-  unreadCountActive: {
-    backgroundColor: COLORS.yellow,
+  segmentBtnActive: {
+    backgroundColor: '#F5B731',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#F5B731',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {
+        shadowColor: '#F5B731',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3,
+      },
+    }),
   },
-  unreadCountZero: {
-    backgroundColor: COLORS.creamDark,
-    borderColor: 'rgba(24, 24, 27, 0.3)',
+  segmentText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
   },
-  unreadCountText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.borderBlack,
-    letterSpacing: 0.5,
+  segmentTextActive: {
+    color: '#111827',
+    fontWeight: '800',
   },
   markAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 10,
     paddingVertical: 4,
+    paddingHorizontal: 8,
   },
-  markAllBtnText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.borderBlack,
-    letterSpacing: 0.4,
+  markAllText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#4B5563',
   },
   scroll: {
     flex: 1,
+    width: '100%',
   },
   scrollContent: {
-    padding: SPACING.md,
-    paddingBottom: 28,
+    padding: 16,
+    paddingBottom: 40,
+    flexGrow: 1,
   },
   loadingBox: {
     paddingVertical: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 10,
   },
   loadingText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.8,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
   },
-  emptyCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xl,
-    padding: 24,
+  emptyContainer: {
+    paddingVertical: 48,
+    paddingHorizontal: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 16,
-    ...BRUTAL_SHADOWS.sm,
   },
-  emptyDoodleRow: {
-    flexDirection: 'row',
+  emptyIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FEF3C7',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 14,
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.8,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#111827',
     marginBottom: 6,
+    textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    color: '#6B7280',
     textAlign: 'center',
     lineHeight: 18,
-    fontWeight: '600',
-    marginBottom: 16,
-    paddingHorizontal: 10,
+    maxWidth: 280,
   },
-  emptyBadgeWrap: {
-    marginTop: 4,
+  footerWrap: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.06)',
+    backgroundColor: '#FFFFFF',
+  },
+  prefBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5B731',
+    borderRadius: 22,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  prefBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#111827',
+    letterSpacing: 0.2,
   },
 });

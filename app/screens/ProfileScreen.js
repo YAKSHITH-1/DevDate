@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,8 +16,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { COLORS, FONTS, SPACING, BORDER_RADIUS, BORDERS, BRUTAL_SHADOWS, TYPOGRAPHY } from '../styles/theme';
-import ComicBadge from '../components/ComicBadge';
+import {
+  COLORS,
+  FONTS,
+  BRUTAL_SHADOWS,
+} from '../styles/theme';
 import {
   DoodleStar,
   DoodleSparkle,
@@ -25,18 +28,640 @@ import {
   DoodleArrow,
   DoodleCheck,
   DoodleCross,
-  DoodleUnderline,
   DoodleUser,
-  DoodleSeparator,
 } from '../components/DoodleElements';
 import { useApp } from '../context/AppContext';
 import { getDiceBearAvatar, resolveProfileAvatar, DICEBEAR_STYLES } from '../utils/avatar';
 
-/**
- * DevDate ProfileScreen — Creative Developer Identity Card + Settings Notebook
- * Pop Art x Doodle Art visual system. ZERO Unicode emojis.
- */
-export default function ProfileScreen({ onBackToDiscover, onOpenChat, onLogout }) {
+// ─── Pure Vector Graphic Icons (Zero Unicode Emojis) ─────────────────
+
+function VectorTerminalIcon({ size = 18, color = '#18181B' }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size * 0.85,
+        borderRadius: 4,
+        borderWidth: 1.5,
+        borderColor: color,
+        padding: 2,
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View
+          style={{
+            width: 0,
+            height: 0,
+            borderLeftWidth: 4,
+            borderTopWidth: 3,
+            borderBottomWidth: 3,
+            borderLeftColor: color,
+            borderTopColor: 'transparent',
+            borderBottomColor: 'transparent',
+            marginRight: 2,
+          }}
+        />
+        <View style={{ width: 4, height: 1.5, backgroundColor: color }} />
+      </View>
+    </View>
+  );
+}
+
+function VectorSlidersIcon({ size = 16, color = '#18181B' }) {
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'space-around', paddingVertical: 2 }}>
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, position: 'relative' }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: 2,
+            top: -2.5,
+            width: 7,
+            height: 7,
+            borderRadius: 3.5,
+            backgroundColor: color,
+          }}
+        />
+      </View>
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, position: 'relative' }}>
+        <View
+          style={{
+            position: 'absolute',
+            right: 2,
+            top: -2.5,
+            width: 7,
+            height: 7,
+            borderRadius: 3.5,
+            backgroundColor: color,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function VectorPencilIcon({ size = 15, color = '#18181B' }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+        transform: [{ rotate: '45deg' }],
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.35,
+          height: size * 0.75,
+          backgroundColor: color,
+          borderTopLeftRadius: 1,
+          borderTopRightRadius: 1,
+        }}
+      />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: size * 0.175,
+          borderRightWidth: size * 0.175,
+          borderTopWidth: size * 0.25,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderTopColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorLocationPin({ size = 14, color = '#6B7280' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.7,
+          height: size * 0.7,
+          borderRadius: (size * 0.7) / 2,
+          borderWidth: 1.5,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: size * 0.22,
+            height: size * 0.22,
+            borderRadius: (size * 0.22) / 2,
+            backgroundColor: color,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function VectorBackIcon({ size = 16, color = '#18181B' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size * 0.65, height: 2, backgroundColor: color }} />
+      <View
+        style={{
+          position: 'absolute',
+          left: 2,
+          width: size * 0.38,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '-45deg' }, { translateY: -size * 0.12 }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          left: 2,
+          width: size * 0.38,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }, { translateY: size * 0.12 }],
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorChevronRight({ size = 14, color = '#9CA3AF' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.45,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }, { translateY: -size * 0.15 }],
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.45,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '-45deg' }, { translateY: size * 0.15 }],
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorVerifiedBadge({ size = 18 }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#0EA5E9',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: '#FFFFFF',
+      }}
+    >
+      <DoodleCheck size={size * 0.6} color="#FFFFFF" />
+    </View>
+  );
+}
+
+function VectorCameraBadge({ size = 26 }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#F5B731',
+        borderWidth: 2,
+        borderColor: '#18181B',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.52,
+          height: size * 0.38,
+          backgroundColor: '#18181B',
+          borderRadius: 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: size * 0.22,
+            height: size * 0.22,
+            borderRadius: (size * 0.22) / 2,
+            backgroundColor: '#F5B731',
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function VectorUploadIcon({ size = 15, color = '#18181B' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 2, height: size * 0.5, backgroundColor: color }} />
+      <View
+        style={{
+          position: 'absolute',
+          top: 1,
+          width: size * 0.32,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '-45deg' }, { translateX: -size * 0.08 }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 1,
+          width: size * 0.32,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }, { translateX: size * 0.08 }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          bottom: 1,
+          width: size * 0.7,
+          height: 2,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorPaletteIcon({ size = 15, color = '#18181B' }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 1.5,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.2,
+          height: size * 0.2,
+          borderRadius: (size * 0.2) / 2,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorUserIcon({ size = 15, color = '#6B7280' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.44,
+          height: size * 0.44,
+          borderRadius: (size * 0.44) / 2,
+          borderWidth: 1.5,
+          borderColor: color,
+          marginBottom: 1,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.75,
+          height: size * 0.3,
+          borderTopLeftRadius: size * 0.35,
+          borderTopRightRadius: size * 0.35,
+          borderWidth: 1.5,
+          borderBottomWidth: 0,
+          borderColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorCodeIcon({ size = 15, color = '#6B7280' }) {
+  return (
+    <View style={{ width: size, height: size, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+      <View style={{ width: 4, height: 2, backgroundColor: color, transform: [{ rotate: '-45deg' }] }} />
+      <View style={{ width: 4, height: 2, backgroundColor: color, transform: [{ rotate: '45deg' }] }} />
+    </View>
+  );
+}
+
+function VectorMailIcon({ size = 16, color = '#2563EB' }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size * 0.75,
+        borderRadius: 3,
+        borderWidth: 1.5,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.55,
+          height: 1.5,
+          backgroundColor: color,
+          transform: [{ rotate: '25deg' }, { translateY: -1 }],
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorCalendarIcon({ size = 16, color = '#6B7280' }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size * 0.88,
+        borderRadius: 3,
+        borderWidth: 1.5,
+        borderColor: color,
+        paddingTop: 3,
+        alignItems: 'center',
+      }}
+    >
+      <View style={{ width: '85%', height: 1.5, backgroundColor: color }} />
+    </View>
+  );
+}
+
+function VectorLockIcon({ size = 16, color = '#6B7280' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.5,
+          height: size * 0.45,
+          borderWidth: 1.5,
+          borderColor: color,
+          borderTopLeftRadius: size * 0.25,
+          borderTopRightRadius: size * 0.25,
+          borderBottomWidth: 0,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.75,
+          height: size * 0.45,
+          backgroundColor: color,
+          borderRadius: 2,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorBellIcon({ size = 16, color = '#2563EB' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.65,
+          height: size * 0.55,
+          borderTopLeftRadius: size * 0.35,
+          borderTopRightRadius: size * 0.35,
+          borderWidth: 1.5,
+          borderColor: color,
+        }}
+      />
+      <View style={{ width: size * 0.8, height: 1.5, backgroundColor: color }} />
+      <View
+        style={{
+          width: 3,
+          height: 2,
+          backgroundColor: color,
+          borderBottomLeftRadius: 1.5,
+          borderBottomRightRadius: 1.5,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorSpeakerIcon({ size = 16, color = '#2563EB' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+      <View style={{ width: size * 0.3, height: size * 0.4, backgroundColor: color, borderRadius: 1 }} />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderTopWidth: size * 0.3,
+          borderBottomWidth: size * 0.3,
+          borderRightWidth: size * 0.35,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+          borderRightColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorLogoutIcon({ size = 16, color = '#DC2626' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          width: size * 0.5,
+          height: size * 0.8,
+          borderWidth: 1.5,
+          borderColor: color,
+          borderRightWidth: 0,
+          borderRadius: 2,
+        }}
+      />
+      <View style={{ width: size * 0.55, height: 2, backgroundColor: color, marginLeft: 4 }} />
+      <View
+        style={{
+          position: 'absolute',
+          right: 0,
+          width: size * 0.28,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }, { translateY: -size * 0.1 }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          right: 0,
+          width: size * 0.28,
+          height: 2,
+          backgroundColor: color,
+          transform: [{ rotate: '-45deg' }, { translateY: size * 0.1 }],
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorRocketIcon({ size = 16, color = '#F43F5E' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.45,
+          height: size * 0.7,
+          backgroundColor: color,
+          borderTopLeftRadius: size * 0.3,
+          borderTopRightRadius: size * 0.3,
+          borderBottomLeftRadius: 2,
+          borderBottomRightRadius: 2,
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorWrenchIcon({ size = 16, color = '#2563EB' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.65,
+          height: size * 0.25,
+          borderRadius: 2,
+          borderWidth: 1.5,
+          borderColor: color,
+          transform: [{ rotate: '-45deg' }],
+        }}
+      />
+    </View>
+  );
+}
+
+function VectorClockIcon({ size = 16, color = '#10B981' }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 1.5,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: 1.5, height: size * 0.3, backgroundColor: color, position: 'absolute', top: 2 }} />
+      <View style={{ width: size * 0.25, height: 1.5, backgroundColor: color, position: 'absolute', right: 2 }} />
+    </View>
+  );
+}
+
+function VectorShieldCheck({ size = 15, color = '#10B981' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.8,
+          height: size * 0.85,
+          borderRadius: 3,
+          borderBottomLeftRadius: size * 0.4,
+          borderBottomRightRadius: size * 0.4,
+          borderWidth: 1.5,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <DoodleCheck size={size * 0.5} color={color} />
+      </View>
+    </View>
+  );
+}
+
+// ─── Skill Categorization Helper ──────────────────────────────────────
+
+const TECH_CATEGORIES = {
+  Languages: [
+    'typescript', 'javascript', 'python', 'rust', 'go', 'golang', 'java', 'c++', 'c#', 'ruby', 'php', 'swift', 'kotlin'
+  ],
+  Frameworks: [
+    'react', 'next.js', 'react native', 'node.js', 'fastapi', 'django', 'express', 'vue', 'angular', 'svelte', 'flask', 'rails', 'flutter'
+  ],
+  'Infrastructure & Cloud': [
+    'docker', 'kubernetes', 'aws', 'gcp', 'cloudflare', 'postgresql', 'postgres', 'mongodb', 'redis', 'graphql', 'git', 'linux', 'supabase'
+  ],
+};
+
+function categorizeSkills(skillList = []) {
+  if (!skillList || skillList.length === 0) return [];
+
+  const categorized = {
+    Languages: [],
+    Frameworks: [],
+    'Infrastructure & Cloud': [],
+    'Specializations & Tools': [],
+  };
+
+  skillList.forEach((skill) => {
+    const sLower = skill.trim().toLowerCase();
+    let placed = false;
+
+    for (const [catName, keywords] of Object.entries(TECH_CATEGORIES)) {
+      if (keywords.some((kw) => sLower === kw || sLower.includes(kw))) {
+        categorized[catName].push(skill.trim());
+        placed = true;
+        break;
+      }
+    }
+
+    if (!placed) {
+      categorized['Specializations & Tools'].push(skill.trim());
+    }
+  });
+
+  return Object.entries(categorized)
+    .filter(([_, list]) => list.length > 0)
+    .map(([category, skills]) => ({ category, skills }));
+}
+
+function formatMemberSince(dateStr) {
+  if (!dateStr) return 'Active Member';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return 'Active Member';
+  return 'Member since ' + d.toLocaleDateString([], { month: 'long', year: 'numeric' });
+}
+
+// ─── Main ProfileScreen Component (100% Dynamic Database-Driven) ──────
+
+export default function ProfileScreen({
+  onBackToDiscover,
+  onOpenChat,
+  onLogout,
+}) {
   const {
     currentUser,
     logout,
@@ -47,57 +672,54 @@ export default function ProfileScreen({ onBackToDiscover, onOpenChat, onLogout }
     setSoundEnabled,
     selectedDeveloperForProfile,
     setSelectedDeveloperForProfile,
-    skipDeveloper,
     inviteDeveloper,
-    getOrCreateChatForMatch,
-    activeProject,
-    projects,
-    matches,
-    invitations,
+    skipDeveloper,
+    projects = [],
+    matches = [],
+    invitations = [],
   } = useApp();
 
   const insets = useSafeAreaInsets();
   const isThirdParty = Boolean(selectedDeveloperForProfile);
   const dev = selectedDeveloperForProfile || currentUser || {};
 
-  const ownAvatarUri = resolveProfileAvatar(currentUser?.avatar, currentUser?.name || currentUser?.email || 'Developer', 'voxel-bot');
-  const devAvatarUri = resolveProfileAvatar(dev?.avatar, dev?.name || dev?.id || 'Developer', 'voxel-bot');
+  // Avatar Resolution
+  const ownAvatarUri = resolveProfileAvatar(
+    currentUser?.avatar,
+    currentUser?.name || currentUser?.email || 'Developer',
+    'voxel-bot'
+  );
+  const devAvatarUri = resolveProfileAvatar(
+    dev?.avatar,
+    dev?.name || dev?.id || 'Developer',
+    'voxel-bot'
+  );
 
+  // Screen Modals
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
 
-  const modalBackdropStyle = [
-    styles.modalBackdrop,
-    {
-      paddingTop: Math.max(insets.top + 12, 24),
-      paddingBottom: Math.max(insets.bottom + 12, 24),
-      paddingLeft: Math.max(insets.left + 16, 20),
-      paddingRight: Math.max(insets.right + 16, 20),
-    },
-  ];
-
-  // Edit Profile Form State (For User's Own Profile)
+  // Edit Profile Form State (100% Dynamic: zero default mock interests)
   const [editAvatar, setEditAvatar] = useState(currentUser?.avatar || '');
-  const [ownAvatarError, setOwnAvatarError] = useState(false);
-  const [devAvatarError, setDevAvatarError] = useState(false);
   const [editName, setEditName] = useState(currentUser?.name || '');
   const [editRole, setEditRole] = useState(currentUser?.role || currentUser?.preferredRole || '');
   const [editExperience, setEditExperience] = useState(currentUser?.experience || '');
   const [editAvailability, setEditAvailability] = useState(currentUser?.availability || '');
   const [editLocation, setEditLocation] = useState(currentUser?.location || '');
   const [editBio, setEditBio] = useState(currentUser?.bio || currentUser?.introduction || '');
-  const [editSkills, setEditSkills] = useState((currentUser?.skills || []).join(', '));
-  const [editInterests, setEditInterests] = useState((currentUser?.interests || []).join(', '));
+  const [skillsList, setSkillsList] = useState(currentUser?.skills || []);
+  const [newSkillInput, setNewSkillInput] = useState('');
+  const [interestsList, setInterestsList] = useState(currentUser?.interests || []);
   const [editGithub, setEditGithub] = useState(currentUser?.github || '');
   const [editLinkedin, setEditLinkedin] = useState(currentUser?.linkedin || '');
   const [editPortfolio, setEditPortfolio] = useState(currentUser?.portfolio || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [showDicebearPicker, setShowDicebearPicker] = useState(false);
 
-  const showToast = (msg, color = COLORS.yellow) => {
-    setToastMessage({ text: msg, color });
-    setTimeout(() => setToastMessage(null), 1600);
-  };
+  // Safe area bottom padding to prevent BottomNav occlusion
+  const bottomPadding = 28;
+
+  
 
   const handleBack = () => {
     if (setSelectedDeveloperForProfile) {
@@ -108,25 +730,24 @@ export default function ProfileScreen({ onBackToDiscover, onOpenChat, onLogout }
     }
   };
 
-  // --- OWN PROFILE ACTIONS ---
+  // Open Edit Modal with refreshed state from currentUser
   const handleOpenEditModal = () => {
-    setEditAvatar(resolveProfileAvatar(currentUser?.avatar, currentUser?.name || 'Developer', 'voxel-bot'));
+    setEditAvatar(currentUser?.avatar || '');
     setEditName(currentUser?.name || '');
     setEditRole(currentUser?.role || currentUser?.preferredRole || '');
     setEditExperience(currentUser?.experience || '');
     setEditAvailability(currentUser?.availability || '');
     setEditLocation(currentUser?.location || '');
     setEditBio(currentUser?.bio || currentUser?.introduction || '');
-    setEditSkills((currentUser?.skills || []).join(', '));
-    setEditInterests((currentUser?.interests || []).join(', '));
+    setSkillsList(currentUser?.skills || []);
+    setInterestsList(currentUser?.interests || []);
     setEditGithub(currentUser?.github || '');
     setEditLinkedin(currentUser?.linkedin || '');
     setEditPortfolio(currentUser?.portfolio || '');
     setEditModalVisible(true);
   };
 
-  const [showDicebearPicker, setShowDicebearPicker] = useState(false);
-
+  // Image Picker Upload
   const handlePickProfileImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -137,48 +758,39 @@ export default function ProfileScreen({ onBackToDiscover, onOpenChat, onLogout }
       });
       if (!result.canceled && result.assets && result.assets[0]?.uri) {
         setEditAvatar(result.assets[0].uri);
-        setOwnAvatarError(false);
       }
     } catch (err) {
       console.warn('Profile image pick error:', err);
     }
   };
 
-  const promptAvatarChoice = () => {
-    Alert.alert(
-      'Profile Picture',
-      'Would you like to upload a picture of yourself from your gallery, or generate a developer avatar?',
-      [
-        {
-          text: 'Upload Photo',
-          onPress: handlePickProfileImage,
-        },
-        {
-          text: 'Use DiceBear Avatar',
-          onPress: () => {
-            setShowDicebearPicker(true);
-          },
-        },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-      ]
-    );
+  // Skill Management
+  const handleAddSkill = () => {
+    if (!newSkillInput.trim()) return;
+    const trimmed = newSkillInput.trim();
+    if (!skillsList.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+      setSkillsList((prev) => [...prev, trimmed]);
+    }
+    setNewSkillInput('');
   };
 
+  const handleRemoveSkill = (skillToRemove) => {
+    setSkillsList((prev) => prev.filter((s) => s !== skillToRemove));
+  };
+
+  // Toggle Interest Pill
+  const handleToggleInterest = (interestName) => {
+    if (interestsList.includes(interestName)) {
+      setInterestsList((prev) => prev.filter((i) => i !== interestName));
+    } else {
+      setInterestsList((prev) => [...prev, interestName]);
+    }
+  };
+
+  // Save Profile Handler
   const handleSaveProfile = async () => {
     if (isSaving) return;
     setIsSaving(true);
-
-    const parsedSkills = editSkills
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const parsedInterests = editInterests
-      .split(',')
-      .map((i) => i.trim())
-      .filter(Boolean);
 
     const res = await updateProfile({
       name: editName.trim() || currentUser?.name || '',
@@ -189,8 +801,8 @@ export default function ProfileScreen({ onBackToDiscover, onOpenChat, onLogout }
       location: editLocation.trim(),
       bio: editBio.trim(),
       avatar: editAvatar.trim(),
-      skills: parsedSkills,
-      interests: parsedInterests,
+      skills: skillsList,
+      interests: interestsList,
       github: editGithub.trim(),
       linkedin: editLinkedin.trim(),
       portfolio: editPortfolio.trim(),
@@ -199,1895 +811,2150 @@ export default function ProfileScreen({ onBackToDiscover, onOpenChat, onLogout }
     setIsSaving(false);
 
     if (res?.success) {
-      setOwnAvatarError(false);
       setEditModalVisible(false);
-      showToast('PROFILE SAVED!', COLORS.yellow);
+      showToast('PROFILE UPDATED!', COLORS.btnYellow);
     } else {
-      showToast(res?.error || 'FAILED TO SAVE PROFILE', COLORS.coral);
+      showToast(res?.error || 'FAILED TO SAVE PROFILE', '#F87171');
     }
   };
 
-  const handleToggleLookingTo = (index) => {
-    if (isThirdParty) return; // Only toggleable on own profile
-    const currentList = currentUser?.lookingTo || [
-      { label: 'Join a project', selected: true },
-      { label: 'Find co-founders', selected: false },
-      { label: 'Contribute to open source', selected: true },
-      { label: 'Just meet devs', selected: false },
-    ];
-    const updated = currentList.map((item, idx) =>
-      idx === index ? { ...item, selected: !item.selected } : item
-    );
-    updateProfile({ lookingTo: updated });
-    showToast('GOALS UPDATED');
-  };
+  // Grouped skills for clean categorized display
+  const categorizedSkills = useMemo(() => {
+    return categorizeSkills(dev?.skills || []);
+  }, [dev?.skills]);
 
-  // =============================
-  // AVAILABILITY STATUS HELPER
-  // =============================
-  const getAvailabilityStatus = () => {
-    const avail = (dev?.availability || '').toLowerCase();
-    if (avail.includes('full') || avail.includes('available') || avail.includes('open')) {
-      return { label: 'AVAILABLE', color: COLORS.lime, borderColor: COLORS.green, textColor: '#15803D' };
-    }
-    if (avail.includes('part') || avail.includes('limited') || avail.includes('few')) {
-      return { label: 'PART-TIME', color: COLORS.pillYellow, borderColor: COLORS.yellow, textColor: '#854D0E' };
-    }
-    if (avail.includes('not') || avail.includes('busy') || avail.includes('unavailable')) {
-      return { label: 'UNAVAILABLE', color: COLORS.pillCoral, borderColor: COLORS.coral, textColor: '#DC2626' };
-    }
-    return { label: dev?.availability || 'OPEN', color: COLORS.pillBlue, borderColor: COLORS.cyan, textColor: '#0284C7' };
-  };
+  // Statistics derived from real records
+  const userProjectsCount = useMemo(() => {
+    const userId = currentUser?._id || currentUser?.id;
+    if (!userId) return projects.length;
+    return projects.filter(
+      (p) => p.owner === userId || p.owner?._id === userId || p.ownerId === userId
+    ).length;
+  }, [projects, currentUser]);
 
   return (
     <View style={styles.container}>
-      {/* ========== 1. TOP HEADER BAR ========== */}
-      <View style={styles.headerBar}>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleBack}
-          style={[styles.headerBackBtn, BRUTAL_SHADOWS.xs]}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Text style={styles.headerBackIcon}>{'<-'}</Text>
-        </TouchableOpacity>
+      {/* ── Top Header ── */}
+      <View
+        style={[
+          styles.headerBar,
+          { paddingTop: Math.max(insets.top + 8, 16) },
+        ]}
+      >
+        <View style={styles.headerLeft}>
+          {isThirdParty ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleBack}
+              style={[styles.headerIconBtn, BRUTAL_SHADOWS.xs]}
+              accessibilityRole="button"
+              accessibilityLabel="Back to Discover"
+            >
+              <VectorBackIcon size={16} color={COLORS.ink} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerTerminalWrap}>
+              <VectorTerminalIcon size={18} color={COLORS.ink} />
+            </View>
+          )}
+          <Text style={styles.headerTitle}>Developer Profile</Text>
+        </View>
 
-        {isThirdParty ? (
-          <View style={[styles.headerCenterPill, BRUTAL_SHADOWS.xs]}>
-            <DoodleUser size={14} color={COLORS.ink} />
-            <Text style={styles.headerCenterText}>DEVELOPER PROFILE</Text>
-          </View>
-        ) : (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleOpenEditModal}
-            style={[styles.headerEditPill, BRUTAL_SHADOWS.xs]}
-          >
-            <DoodleCode symbol="//" color={COLORS.ink} bgColor={COLORS.white} style={styles.miniHeaderCode} />
-            <Text style={styles.headerEditText}>EDIT PROFILE</Text>
-          </TouchableOpacity>
-        )}
-
-        {isThirdParty ? (
-          <View style={[styles.headerMatchScorePill, BRUTAL_SHADOWS.xs]}>
-            <DoodleStar size={10} color={COLORS.ink} />
-            <Text style={styles.headerMatchScoreText}>
-              {dev?.matchScore || 95}% MATCH
-            </Text>
-          </View>
-        ) : (
+        {!isThirdParty ? (
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => setSettingsModalVisible(true)}
-            style={[styles.headerSettingsBtn, BRUTAL_SHADOWS.xs]}
+            style={[styles.headerIconBtn, BRUTAL_SHADOWS.xs]}
             accessibilityRole="button"
-            accessibilityLabel="Open settings"
+            accessibilityLabel="Settings & Preferences"
           >
-            <Text style={styles.headerSettingsIcon}>//</Text>
+            <VectorSlidersIcon size={16} color={COLORS.ink} />
           </TouchableOpacity>
-        )}
+        ) : dev?.matchScore ? (
+          <View style={[styles.matchScorePill, BRUTAL_SHADOWS.xs]}>
+            <DoodleStar size={11} color="#065F46" />
+            <Text style={styles.matchScoreText}>{dev.matchScore}% MATCH</Text>
+          </View>
+        ) : null}
       </View>
 
-      {/* TOAST FEEDBACK */}
-      {toastMessage && (
-        <View style={[styles.toastContainer, { backgroundColor: toastMessage.color }, BRUTAL_SHADOWS.xs]}>
-          <Text style={styles.toastText}>{toastMessage.text}</Text>
-        </View>
-      )}
+      {/* Global toast handled at App root */}
 
-      {/* ========== 2. PROFILE SCROLL CONTENT ========== */}
+      {/* ── Scrollable Profile Feed ── */}
       <ScrollView
-        style={styles.scrollArea}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 20, 30) },
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ===== PROFILE HERO CARD ===== */}
-        {isThirdParty ? (
-          <View style={[styles.heroCard, BRUTAL_SHADOWS.sm]}>
-              <View style={styles.heroTopRow}>
-                {/* Avatar */}
-                <View style={styles.heroAvatarWrap}>
-                  {!devAvatarError ? (
-                    <Image
-                      source={{ uri: devAvatarUri }}
-                      style={styles.heroAvatar}
-                      onError={() => setDevAvatarError(true)}
-                    />
-                  ) : (
-                    <View style={[styles.heroAvatar, styles.avatarFallbackWrap]}>
-                      <Text style={styles.avatarFallbackLetter}>
-                        {dev?.name?.charAt(0)?.toUpperCase() || 'D'}
-                      </Text>
-                    </View>
-                  )}
-                  <View style={styles.avatarOnlineDot} />
-                </View>
+        {/* ── CARD 1: HERO DEVELOPER IDENTITY CARD ── */}
+        <View style={[styles.heroCard, BRUTAL_SHADOWS.sm]}>
+          {/* Subtle warm banner background */}
+          <View style={styles.heroTopBanner} />
 
-                {/* Name + Role Block */}
-                <View style={styles.heroInfoCol}>
-                  <Text style={styles.heroName} numberOfLines={2}>{dev?.name}</Text>
-                  <View style={styles.heroRolePill}>
-                    <Text style={styles.heroRoleText}>{dev?.role || dev?.preferredRole || 'Developer'}</Text>
-                  </View>
-                </View>
-
-                {/* Decorative corner sticker */}
-                <View style={styles.heroCornerAccent}>
-                  <DoodleStar size={16} color={COLORS.yellow} />
-                </View>
-              </View>
-
-              {/* Meta Row */}
-              <View style={styles.heroMetaRow}>
-                {dev?.experience ? (
-                  <View style={styles.metaPill}>
-                    <Text style={styles.metaPillLabel}>EXP</Text>
-                    <Text style={styles.metaPillValue}>{dev.experience}</Text>
-                  </View>
-                ) : null}
-                {dev?.availability ? (
-                  <View style={[styles.metaPill, { backgroundColor: getAvailabilityStatus().color, borderColor: getAvailabilityStatus().borderColor }]}>
-                    <Text style={[styles.metaPillLabel, { color: getAvailabilityStatus().textColor }]}>{getAvailabilityStatus().label}</Text>
-                  </View>
-                ) : null}
-                {dev?.location ? (
-                  <View style={styles.metaPill}>
-                    <Text style={styles.metaPillLabel}>LOC</Text>
-                    <Text style={styles.metaPillValue}>{dev.location}</Text>
-                  </View>
-                ) : null}
-              </View>
+          {/* Centered Avatar with Verified Badge */}
+          <View style={styles.heroAvatarContainer}>
+            <Image
+              source={{ uri: isThirdParty ? devAvatarUri : ownAvatarUri }}
+              style={styles.heroAvatar}
+            />
+            <View style={styles.heroVerifiedBadgeWrap}>
+              <VectorVerifiedBadge size={22} />
             </View>
-        ) : (
-          /* ===== OWN PROFILE HERO CARD ===== */
-          <View style={[styles.heroCard, BRUTAL_SHADOWS.sm]}>
-            {/* Yellow accent stripe */}
-            <View style={styles.heroYellowStripe} />
+          </View>
 
-            <View style={styles.heroTopRow}>
-              {/* Avatar (Click to edit/choose photo) */}
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => {
-                  handleOpenEditModal();
-                  promptAvatarChoice();
-                }}
-                style={styles.heroAvatarWrap}
-              >
-                {!ownAvatarError ? (
-                  <Image
-                    source={{ uri: ownAvatarUri }}
-                    style={styles.heroAvatar}
-                    onError={() => setOwnAvatarError(true)}
-                  />
-                ) : (
-                  <View style={[styles.heroAvatar, styles.avatarFallbackWrap]}>
-                    <Text style={styles.avatarFallbackLetter}>
-                      {currentUser?.name?.charAt(0)?.toUpperCase() || 'D'}
-                    </Text>
-                  </View>
-                )}
-                <View style={styles.avatarOnlineDot} />
-              </TouchableOpacity>
+          {/* Developer Name & Role (Zero hardcoded mockup fallbacks) */}
+          <Text style={styles.heroName} numberOfLines={1}>
+            {dev?.name || 'Developer'}
+          </Text>
+          <Text style={styles.heroRole} numberOfLines={1}>
+            {dev?.role || dev?.preferredRole || 'Developer'}
+          </Text>
 
-              {/* Name + Role */}
-              <View style={styles.heroInfoCol}>
-                <Text style={styles.heroName} numberOfLines={2}>{currentUser?.name || 'Developer'}</Text>
-                <View style={styles.heroRolePill}>
-                  <Text style={styles.heroRoleText}>
-                    {currentUser?.role || currentUser?.preferredRole || 'Full Stack Developer'}
+          {/* Location & Availability Pill (Conditional on real database values) */}
+          {(dev?.location || dev?.availability) ? (
+            <View style={styles.heroLocationPill}>
+              {dev?.location ? (
+                <View style={styles.locItem}>
+                  <VectorLocationPin size={13} color="#6B7280" />
+                  <Text style={styles.locText}>{dev.location}</Text>
+                </View>
+              ) : null}
+
+              {dev?.location && dev?.availability ? (
+                <View style={styles.locDotDivider} />
+              ) : null}
+
+              {dev?.availability ? (
+                <View style={styles.activeStatusItem}>
+                  <View style={styles.activeGreenDot} />
+                  <Text style={styles.activeStatusText}>
+                    {dev.availability}
                   </Text>
                 </View>
-                {currentUser?.experience ? (
-                  <Text style={styles.heroSubMeta}>EXP: {currentUser.experience}</Text>
-                ) : null}
-                {currentUser?.location ? (
-                  <Text style={styles.heroSubMeta}>LOC: {currentUser.location}</Text>
-                ) : null}
-              </View>
-
-              {/* Doodle Accent */}
-              <View style={styles.heroCornerAccent}>
-                <DoodleSparkle size={18} color={COLORS.yellow} />
-              </View>
+              ) : null}
             </View>
+          ) : null}
 
-            {/* Availability Status Bar */}
-            {currentUser?.availability ? (
-              <View style={[styles.availabilityBar, { backgroundColor: getAvailabilityStatus().color, borderColor: getAvailabilityStatus().borderColor }]}>
-                <DoodleCheck size={11} color={getAvailabilityStatus().textColor} />
-                <Text style={[styles.availabilityBarText, { color: getAvailabilityStatus().textColor }]}>
-                  {getAvailabilityStatus().label} -- {currentUser.availability}
+          {/* Real Record Statistics (Only on Own Profile) */}
+          {!isThirdParty && (
+            <View style={styles.statsContainer}>
+              <View style={styles.statCol}>
+                <Text style={[styles.statValue, { color: '#EF4444' }]}>
+                  {userProjectsCount}
                 </Text>
-              </View>
-            ) : null}
-
-            {/* Quick Stats Bar */}
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{projects.length}</Text>
                 <Text style={styles.statLabel}>PROJECTS</Text>
               </View>
+
               <View style={styles.statDivider} />
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{matches.length}</Text>
+
+              <View style={styles.statCol}>
+                <Text style={[styles.statValue, { color: '#2563EB' }]}>
+                  {matches.length}
+                </Text>
                 <Text style={styles.statLabel}>MATCHES</Text>
               </View>
+
               <View style={styles.statDivider} />
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{invitations.length}</Text>
+
+              <View style={styles.statCol}>
+                <Text style={[styles.statValue, { color: '#D97706' }]}>
+                  {invitations.length}
+                </Text>
                 <Text style={styles.statLabel}>INVITES</Text>
               </View>
             </View>
+          )}
+
+          {/* Candidate Experience Meta (Only on 3rd Party) */}
+          {isThirdParty && dev?.experience ? (
+            <View style={styles.candidateExpWrap}>
+              <Text style={styles.candidateExpLabel}>EXPERIENCE LEVEL</Text>
+              <Text style={styles.candidateExpValue}>{dev.experience}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* ── CARD 2: BUILDER PHILOSOPHY / BIO ── */}
+        {(Boolean(dev?.bio) || Boolean(dev?.introduction)) && (
+          <View style={[styles.sectionCard, BRUTAL_SHADOWS.xs]}>
+            <View style={styles.sectionHeaderRow}>
+              <View style={[styles.headerDot, { backgroundColor: '#8B5CF6' }]} />
+              <Text style={styles.sectionHeading}>Builder Philosophy</Text>
+            </View>
+            <Text style={styles.bioBodyText}>
+              {dev.bio || dev.introduction}
+            </Text>
           </View>
         )}
 
-        {/* ===== BIO SECTION ===== */}
-        <View style={styles.sectionCard}>
+        {/* ── CARD 3: CORE TECH & PROFICIENCY ── */}
+        <View style={[styles.sectionCard, BRUTAL_SHADOWS.xs]}>
           <View style={styles.sectionHeaderRow}>
-            <DoodleCode symbol="//" color={COLORS.ink} bgColor={COLORS.creamDark} style={styles.sectionIcon} />
-            <Text style={styles.sectionTitle}>ABOUT</Text>
+            <View style={[styles.headerDot, { backgroundColor: '#2563EB' }]} />
+            <Text style={styles.sectionHeading}>Core Tech & Proficiency</Text>
           </View>
-          <DoodleUnderline width="100%" color={COLORS.yellow} height={3} style={styles.sectionUnderline} />
-          <Text style={styles.bioText}>
-            {dev?.bio || dev?.introduction || 'Passionate about building products that create real impact. Always open to collaborate on exciting ideas!'}
-          </Text>
-        </View>
 
-        {/* ===== SKILLS SECTION ===== */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeaderRow}>
-            <DoodleStar size={14} color={COLORS.cyan} />
-            <Text style={styles.sectionTitle}>CORE TECH & SKILLS</Text>
-          </View>
-          <DoodleUnderline width="100%" color={COLORS.cyan} height={3} style={styles.sectionUnderline} />
-          <View style={styles.chipsRow}>
-            {(dev?.skills || ['React', 'Node.js', 'Python', 'MongoDB', 'OpenAI', 'TypeScript']).map((skill) => (
-              <View key={skill} style={[styles.skillChip, BRUTAL_SHADOWS.xs]}>
-                <Text style={styles.skillChipText}>{skill}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* ===== LOOKING TO SECTION ===== */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeaderRow}>
-            <DoodleArrow direction="right" size={14} color={COLORS.ink} />
-            <Text style={styles.sectionTitle}>LOOKING TO</Text>
-            {!isThirdParty && (
-              <Text style={styles.sectionHint}>(Tap to update)</Text>
-            )}
-          </View>
-          <DoodleUnderline width="100%" color={COLORS.lime} height={3} style={styles.sectionUnderline} />
-          <View style={styles.lookingToGrid}>
-            {(dev?.lookingTo || [
-              { label: 'Join a project', selected: true },
-              { label: 'Find co-founders', selected: false },
-              { label: 'Contribute to open source', selected: true },
-              { label: 'Just meet devs', selected: false },
-            ])
-              .filter((item) => {
-                if (!isThirdParty) return true;
-                const selected = typeof item === 'string' ? true : item.selected;
-                return Boolean(selected);
-              })
-              .map((item, idx) => {
-                const label = typeof item === 'string' ? item : item.label;
-                const selected = typeof item === 'string' ? true : item.selected;
-
-                if (isThirdParty) {
-                  return (
+          {categorizedSkills.length > 0 ? (
+            categorizedSkills.map((catGroup, idx) => (
+              <View key={catGroup.category} style={idx > 0 && styles.categoryGroupMargin}>
+                <Text style={styles.categorySubheading}>{catGroup.category}</Text>
+                <View style={styles.skillsTagRow}>
+                  {catGroup.skills.map((skill) => (
                     <View
-                      key={label || idx}
+                      key={skill}
                       style={[
-                        styles.lookingToPill,
-                        styles.lookingToPillActive,
-                        BRUTAL_SHADOWS.xs,
+                        styles.skillPill,
+                        catGroup.category === 'Languages' && styles.skillPillBlue,
+                        catGroup.category === 'Frameworks' && styles.skillPillRose,
+                        catGroup.category === 'Infrastructure & Cloud' && styles.skillPillTeal,
+                        catGroup.category === 'Specializations & Tools' && styles.skillPillAmber,
                       ]}
                     >
-                      <DoodleCheck size={11} color={COLORS.green} />
                       <Text
                         style={[
-                          styles.lookingToText,
-                          styles.lookingToTextActive,
+                          styles.skillPillText,
+                          catGroup.category === 'Languages' && styles.skillPillTextBlue,
+                          catGroup.category === 'Frameworks' && styles.skillPillTextRose,
+                          catGroup.category === 'Infrastructure & Cloud' && styles.skillPillTextTeal,
+                          catGroup.category === 'Specializations & Tools' && styles.skillPillTextAmber,
                         ]}
                       >
-                        {label}
+                        {skill}
                       </Text>
                     </View>
-                  );
-                }
-
-                return (
-                  <TouchableOpacity
-                    key={label || idx}
-                    activeOpacity={0.8}
-                    onPress={() => handleToggleLookingTo(idx)}
-                    style={[
-                      styles.lookingToPill,
-                      selected && styles.lookingToPillActive,
-                      selected && BRUTAL_SHADOWS.xs,
-                    ]}
-                  >
-                    {selected ? (
-                      <DoodleCheck size={11} color={COLORS.green} />
-                    ) : (
-                      <View style={styles.emptyCheckbox} />
-                    )}
-                    <Text
-                      style={[
-                        styles.lookingToText,
-                        selected && styles.lookingToTextActive,
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-          </View>
-        </View>
-
-        {/* ===== INTERESTS SECTION ===== */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeaderRow}>
-            <DoodleSparkle size={14} color={COLORS.coral} />
-            <Text style={styles.sectionTitle}>INTERESTS</Text>
-          </View>
-          <DoodleUnderline width="100%" color={COLORS.coral} height={3} style={styles.sectionUnderline} />
-          <View style={styles.chipsRow}>
-            {(dev?.interests && dev.interests.length > 0
-              ? dev.interests
-              : ['AI/ML', 'Developer Tools', 'Open Source', 'Product Design', 'Indie Hacking']
-            ).map((interest) => (
-              <View key={interest} style={[styles.interestChip, BRUTAL_SHADOWS.xs]}>
-                <Text style={styles.interestChipText}>{interest}</Text>
+                  ))}
+                </View>
               </View>
-            ))}
-          </View>
+            ))
+          ) : (
+            <Text style={styles.emptyStackText}>
+              No skills listed yet. Tap Edit Profile to showcase your stack.
+            </Text>
+          )}
         </View>
 
-        {/* ===== SOCIAL LINKS SECTION ===== */}
-        {(Boolean(dev?.github) || Boolean(dev?.linkedin) || Boolean(dev?.portfolio)) && (
-          <View style={styles.sectionCard}>
+        {/* ── CARD 4: LOOKING TO COLLABORATE (100% Dynamic Database-Driven) ── */}
+        {((dev?.interests && dev.interests.length > 0) || (dev?.lookingTo && (Array.isArray(dev.lookingTo) ? dev.lookingTo.length > 0 : Boolean(dev.lookingTo)))) ? (
+          <View style={[styles.sectionCard, BRUTAL_SHADOWS.xs]}>
             <View style={styles.sectionHeaderRow}>
-              <DoodleCode symbol="<>" color={COLORS.ink} bgColor={COLORS.pillBlue} style={styles.sectionIcon} />
-              <Text style={styles.sectionTitle}>LINKS & PORTFOLIO</Text>
+              <View style={[styles.headerDot, { backgroundColor: '#F97316' }]} />
+              <Text style={styles.sectionHeading}>Looking to Collaborate</Text>
             </View>
-            <DoodleUnderline width="100%" color={COLORS.purple || COLORS.cyan} height={3} style={styles.sectionUnderline} />
 
-            <View style={styles.socialLinksCol}>
+            <View style={styles.collabList}>
+              {(dev?.interests && dev.interests.length > 0
+                ? dev.interests
+                : (Array.isArray(dev?.lookingTo)
+                    ? dev.lookingTo.map((i) => (typeof i === 'string' ? i : i.label))
+                    : typeof dev?.lookingTo === 'string'
+                      ? [dev.lookingTo]
+                      : []
+                  )
+              )
+                .filter(Boolean)
+                .map((interest, idx) => {
+                  const iLower = String(interest).toLowerCase();
+                  const isRocket = iLower.includes('mvp') || iLower.includes('startup') || idx % 3 === 0;
+                  const isWrench = iLower.includes('tool') || iLower.includes('open') || idx % 3 === 1;
+
+                  return (
+                    <View key={interest + idx} style={styles.collabItemCard}>
+                      <View
+                        style={[
+                          styles.collabIconWrap,
+                          { backgroundColor: isRocket ? '#FFE4E6' : isWrench ? '#EFF6FF' : '#ECFDF5' },
+                        ]}
+                      >
+                        {isRocket ? (
+                          <VectorRocketIcon size={16} color="#E11D48" />
+                        ) : isWrench ? (
+                          <VectorWrenchIcon size={16} color="#2563EB" />
+                        ) : (
+                          <VectorClockIcon size={16} color="#059669" />
+                        )}
+                      </View>
+                      <Text style={styles.collabItemText}>{interest}</Text>
+                    </View>
+                  );
+                })}
+            </View>
+          </View>
+        ) : null}
+
+        {/* ── CARD 5: PUBLIC LINKS & PORTFOLIO ── */}
+        {(Boolean(dev?.github) || Boolean(dev?.linkedin) || Boolean(dev?.portfolio)) && (
+          <View style={[styles.sectionCard, BRUTAL_SHADOWS.xs]}>
+            <View style={styles.sectionHeaderRow}>
+              <View style={[styles.headerDot, { backgroundColor: '#10B981' }]} />
+              <Text style={styles.sectionHeading}>Public Links & Portfolio</Text>
+            </View>
+
+            <View style={styles.linksCol}>
               {Boolean(dev?.github) && (
-                <View style={[styles.socialLinkCard, BRUTAL_SHADOWS.xs]}>
-                  <View style={styles.socialLinkLeft}>
-                    <View style={[styles.socialIconCircle, { backgroundColor: COLORS.creamDark }]}>
-                      <Text style={styles.socialIconLabel}>gh</Text>
-                    </View>
-                    <View style={styles.socialLinkTextCol}>
-                      <Text style={styles.socialLinkType}>GITHUB</Text>
-                      <Text style={styles.socialLinkUrl} numberOfLines={1}>{dev.github}</Text>
-                    </View>
+                <View style={styles.linkRowItem}>
+                  <View style={styles.linkIconCircle}>
+                    <Text style={styles.linkIconCircleText}>gh</Text>
                   </View>
-                  <DoodleArrow direction="right" size={12} color={COLORS.textMuted} />
+                  <Text style={styles.linkUrlText} numberOfLines={1}>
+                    {dev.github}
+                  </Text>
                 </View>
               )}
+
               {Boolean(dev?.linkedin) && (
-                <View style={[styles.socialLinkCard, BRUTAL_SHADOWS.xs]}>
-                  <View style={styles.socialLinkLeft}>
-                    <View style={[styles.socialIconCircle, { backgroundColor: COLORS.pillBlue }]}>
-                      <Text style={styles.socialIconLabel}>in</Text>
-                    </View>
-                    <View style={styles.socialLinkTextCol}>
-                      <Text style={styles.socialLinkType}>LINKEDIN</Text>
-                      <Text style={styles.socialLinkUrl} numberOfLines={1}>{dev.linkedin}</Text>
-                    </View>
+                <View style={styles.linkRowItem}>
+                  <View style={styles.linkIconCircle}>
+                    <Text style={styles.linkIconCircleText}>in</Text>
                   </View>
-                  <DoodleArrow direction="right" size={12} color={COLORS.textMuted} />
+                  <Text style={styles.linkUrlText} numberOfLines={1}>
+                    {dev.linkedin}
+                  </Text>
                 </View>
               )}
+
               {Boolean(dev?.portfolio) && (
-                <View style={[styles.socialLinkCard, BRUTAL_SHADOWS.xs]}>
-                  <View style={styles.socialLinkLeft}>
-                    <View style={[styles.socialIconCircle, { backgroundColor: COLORS.pillYellow }]}>
-                      <Text style={styles.socialIconLabel}>web</Text>
-                    </View>
-                    <View style={styles.socialLinkTextCol}>
-                      <Text style={styles.socialLinkType}>PORTFOLIO</Text>
-                      <Text style={styles.socialLinkUrl} numberOfLines={1}>{dev.portfolio}</Text>
-                    </View>
+                <View style={styles.linkRowItem}>
+                  <View style={styles.linkIconCircle}>
+                    <Text style={styles.linkIconCircleText}>web</Text>
                   </View>
-                  <DoodleArrow direction="right" size={12} color={COLORS.textMuted} />
+                  <Text style={styles.linkUrlText} numberOfLines={1}>
+                    {dev.portfolio}
+                  </Text>
                 </View>
               )}
             </View>
           </View>
         )}
 
-        {/* ===== OWN PROFILE ACTION BUTTONS ===== */}
-        {!isThirdParty && (
-          <View style={styles.ownActionsWrap}>
-            {/* Doodle separator */}
-            <DoodleSeparator style={{ marginBottom: 14 }} />
-
+        {/* ── BOTTOM ACTIONS: OWN PROFILE ── */}
+        {!isThirdParty ? (
+          <View style={styles.bottomActionsWrap}>
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleOpenEditModal}
-              style={[styles.primaryActionBtn, BRUTAL_SHADOWS.sm]}
+              style={[styles.editProfileBtn, BRUTAL_SHADOWS.sm]}
+              accessibilityRole="button"
+              accessibilityLabel="Edit Profile"
             >
-              <DoodleCode symbol="//" color={COLORS.ink} bgColor={COLORS.white} style={styles.btnIcon} />
-              <Text style={styles.primaryActionText}>EDIT DEVELOPER PROFILE</Text>
+              <VectorPencilIcon size={15} color={COLORS.ink} />
+              <Text style={styles.editProfileBtnText}>Edit Profile</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => setSettingsModalVisible(true)}
-              style={[styles.secondaryActionBtn, BRUTAL_SHADOWS.xs]}
+              style={[styles.settingsPrefBtn, BRUTAL_SHADOWS.xs]}
+              accessibilityRole="button"
+              accessibilityLabel="Settings & Preferences"
             >
-              <Text style={styles.secondaryActionText}>SETTINGS & PREFERENCES</Text>
-              <DoodleArrow direction="right" size={12} color={COLORS.ink} />
+              <VectorSlidersIcon size={15} color={COLORS.ink} />
+              <Text style={styles.settingsPrefBtnText}>Settings & Preferences</Text>
             </TouchableOpacity>
-
+          </View>
+        ) : (
+          /* ── BOTTOM ACTIONS: CANDIDATE PROFILE ── */
+          <View style={styles.bottomActionsWrap}>
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => {
-                if (onLogout) onLogout();
-                else logout();
+                if (inviteDeveloper && dev) {
+                  inviteDeveloper(dev);
+                  showToast(
+                    `INVITATION SENT TO ${dev.name?.toUpperCase() || 'DEVELOPER'}!`,
+                    '#10B981'
+                  );
+                }
               }}
-              style={[styles.logoutActionBtn, BRUTAL_SHADOWS.xs]}
+              style={[styles.editProfileBtn, BRUTAL_SHADOWS.sm]}
             >
-              <DoodleCross size={12} color="#DC2626" />
-              <Text style={styles.logoutActionText}>LOGOUT</Text>
+              <Text style={styles.editProfileBtnText}>Invite to Collaborate</Text>
+              <DoodleArrow direction="right" size={13} color={COLORS.ink} style={{ marginLeft: 6 }} />
             </TouchableOpacity>
 
-            {/* Bottom badge */}
-            <View style={styles.bottomBadgeRow}>
-              <ComicBadge
-                text="DEV IDENTITY CARD // v1.0"
-                color={COLORS.creamDark}
-                textColor={COLORS.textMuted}
-                size="sm"
-                rotate="-1deg"
-              />
-            </View>
+            {skipDeveloper ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  skipDeveloper(dev);
+                  showToast('PASSED DEVELOPER', '#F87171');
+                  handleBack();
+                }}
+                style={[styles.passCandidateBtn, BRUTAL_SHADOWS.xs]}
+              >
+                <DoodleCross size={13} color="#DC2626" />
+                <Text style={styles.passCandidateBtnText}>Pass Candidate</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleBack}
+              style={[styles.settingsPrefBtn, BRUTAL_SHADOWS.xs]}
+            >
+              <VectorBackIcon size={14} color={COLORS.ink} />
+              <Text style={styles.settingsPrefBtnText}>Back to Discover</Text>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
 
-      {/* ========== 4. SETTINGS MODAL ========== */}
-      <Modal
-        visible={settingsModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSettingsModalVisible(false)}
-      >
-        <View style={modalBackdropStyle}>
-          <View style={[styles.settingsModalCard, BRUTAL_SHADOWS.md]}>
-            {/* Settings Header */}
-            <View style={styles.settingsHeader}>
-              <View style={styles.settingsHeaderLeft}>
-                <DoodleCode symbol="//" color={COLORS.ink} bgColor={COLORS.yellow} style={styles.settingsHeaderIcon} />
-                <Text style={styles.settingsHeaderTitle}>SETTINGS</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setSettingsModalVisible(false)}
-                style={[styles.modalCloseBtn, BRUTAL_SHADOWS.xs]}
-              >
-                <Text style={styles.modalCloseText}>X</Text>
-              </TouchableOpacity>
-            </View>
-
-            <DoodleUnderline width="100%" color={COLORS.yellow} height={3} style={{ marginBottom: 14 }} />
-
-            {/* Quick Edit Profile */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
-                setSettingsModalVisible(false);
-                handleOpenEditModal();
-              }}
-              style={[styles.settingsQuickEditBtn, BRUTAL_SHADOWS.xs]}
-            >
-              <DoodleUser size={14} color={COLORS.ink} />
-              <Text style={styles.settingsQuickEditText}>EDIT FULL DEVELOPER PROFILE</Text>
-              <DoodleArrow direction="right" size={12} color={COLORS.ink} />
-            </TouchableOpacity>
-
-            {/* Notification Settings Section */}
-            <View style={styles.settingsSectionLabel}>
-              <DoodleStar size={10} color={COLORS.cyan} />
-              <Text style={styles.settingsSectionLabelText}>NOTIFICATION PREFERENCES</Text>
-            </View>
-
-            <View style={styles.settingsToggleItem}>
-              <View style={styles.settingsToggleInfo}>
-                <Text style={styles.settingsToggleTitle}>PUSH NOTIFICATIONS</Text>
-                <Text style={styles.settingsToggleSub}>Alerts for squad invites & matches</Text>
-              </View>
-              <Switch
-                value={pushNotificationsEnabled}
-                onValueChange={(val) => {
-                  setPushNotificationsEnabled(val);
-                  showToast(val ? 'NOTIFICATIONS ENABLED' : 'MUTED');
-                }}
-                trackColor={{ false: COLORS.borderLight, true: COLORS.lime }}
-                thumbColor={pushNotificationsEnabled ? COLORS.white : COLORS.textLight}
-                style={styles.switchStyle}
-              />
-            </View>
-
-            <View style={styles.settingsToggleItem}>
-              <View style={styles.settingsToggleInfo}>
-                <Text style={styles.settingsToggleTitle}>COMIC AUDIO EFFECTS</Text>
-                <Text style={styles.settingsToggleSub}>Play SFX on swipe match & bursts</Text>
-              </View>
-              <Switch
-                value={soundEnabled}
-                onValueChange={(val) => {
-                  setSoundEnabled(val);
-                  showToast(val ? 'SOUND ON' : 'MUTED');
-                }}
-                trackColor={{ false: COLORS.borderLight, true: COLORS.lime }}
-                thumbColor={soundEnabled ? COLORS.white : COLORS.textLight}
-                style={styles.switchStyle}
-              />
-            </View>
-
-            <DoodleSeparator style={{ marginVertical: 10 }} />
-
-            {/* Logout */}
-            <TouchableOpacity
-              onPress={() => {
-                setSettingsModalVisible(false);
-                if (onLogout) onLogout();
-                else logout();
-              }}
-              style={[styles.settingsLogoutBtn, BRUTAL_SHADOWS.xs]}
-            >
-              <DoodleCross size={12} color="#DC2626" />
-              <Text style={styles.settingsLogoutText}>LOGOUT</Text>
-            </TouchableOpacity>
-
-            {/* Footer badge */}
-            <View style={styles.settingsFooterBadge}>
-              <ComicBadge
-                text="DEVDATE // SETTINGS v1.0"
-                color={COLORS.creamDark}
-                textColor={COLORS.textMuted}
-                size="sm"
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ========== 5. EDIT PROFILE MODAL ========== */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* MODAL 1: EDIT PROFILE MODAL                                     */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
       <Modal
         visible={editModalVisible}
-        transparent
         animationType="slide"
         onRequestClose={() => setEditModalVisible(false)}
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={modalBackdropStyle}
+          style={styles.modalFullContainer}
         >
-          <View style={[styles.editModalCard, BRUTAL_SHADOWS.md]}>
-            {/* Edit Header */}
-            <View style={styles.editHeader}>
-              <View style={styles.editHeaderLeft}>
-                <DoodleCode symbol="//" color={COLORS.ink} bgColor={COLORS.cyan} style={styles.editHeaderIcon} />
-                <Text style={styles.editHeaderTitle}>EDIT PROFILE</Text>
+          {/* Modal Header */}
+          <View
+            style={[
+              styles.modalTopNav,
+              { paddingTop: Math.max(insets.top + 8, 16) },
+            ]}
+          >
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setEditModalVisible(false)}
+              style={styles.modalBackBtn}
+              accessibilityLabel="Cancel edit"
+            >
+              <VectorBackIcon size={16} color={COLORS.ink} />
+            </TouchableOpacity>
+
+            <Text style={styles.modalNavTitle}>Edit Profile</Text>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleSaveProfile}
+              disabled={isSaving}
+              style={styles.modalSaveNavBtn}
+            >
+              <Text style={styles.modalSaveNavText}>Save</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Form Scroll Area */}
+          <ScrollView
+            style={styles.modalFormScroll}
+            contentContainerStyle={styles.modalFormScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Card 1: Identity & Role */}
+            <View style={[styles.editSectionCard, BRUTAL_SHADOWS.xs]}>
+              <View style={styles.editSectionHeader}>
+                <DoodleUser size={14} color={COLORS.ink} />
+                <Text style={styles.editSectionTitle}>Identity & Role</Text>
               </View>
+
+              {/* Avatar Center with Camera Badge */}
+              <View style={styles.editAvatarCenter}>
+                <View style={styles.editAvatarWrap}>
+                  <Image
+                    source={{
+                      uri: resolveProfileAvatar(editAvatar, editName || 'Dev', 'voxel-bot'),
+                    }}
+                    style={styles.editAvatarPreview}
+                  />
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={handlePickProfileImage}
+                    style={styles.cameraBadgeBtn}
+                  >
+                    <VectorCameraBadge size={28} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Avatar Action Buttons */}
+                <View style={styles.avatarBtnRow}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={handlePickProfileImage}
+                    style={[styles.avatarSubBtn, BRUTAL_SHADOWS.xs]}
+                  >
+                    <VectorUploadIcon size={13} color={COLORS.ink} />
+                    <Text style={styles.avatarSubBtnText}>Upload Image</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setShowDicebearPicker(!showDicebearPicker)}
+                    style={[styles.avatarSubBtn, BRUTAL_SHADOWS.xs]}
+                  >
+                    <VectorPaletteIcon size={13} color={COLORS.ink} />
+                    <Text style={styles.avatarSubBtnText}>Choose Preset</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.avatarRecommendationText}>
+                  Recommended size: 400x400 JPG or PNG. Max 5MB.
+                </Text>
+
+                {/* DiceBear Preset Picker Drawer */}
+                {showDicebearPicker && (
+                  <View style={styles.dicebearDrawer}>
+                    <View style={styles.dicebearGrid}>
+                      {DICEBEAR_STYLES.map((styleObj) => {
+                        const isSelected = editAvatar.includes(`/${styleObj.id}/`);
+                        return (
+                          <TouchableOpacity
+                            key={styleObj.id}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              const newAv = getDiceBearAvatar(
+                                editName || currentUser?.name || 'Developer',
+                                styleObj.id
+                              );
+                              setEditAvatar(newAv);
+                            }}
+                            style={[
+                              styles.dicebearOptionPill,
+                              isSelected && styles.dicebearOptionPillActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dicebearOptionText,
+                                isSelected && styles.dicebearOptionTextActive,
+                              ]}
+                            >
+                              {styleObj.name}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        const randSeed = `dev-${Math.random().toString(36).substring(2, 7)}`;
+                        setEditAvatar(getDiceBearAvatar(randSeed, 'voxel-bot'));
+                      }}
+                      style={[styles.randomDicebearBtn, BRUTAL_SHADOWS.xs]}
+                    >
+                      <DoodleSparkle size={13} color={COLORS.ink} />
+                      <Text style={styles.randomDicebearText}>Randomize Avatar</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+
+              {/* Developer Handle / Name */}
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>Developer Handle / Name</Text>
+                <View style={styles.iconInputWrap}>
+                  <VectorUserIcon size={16} color="#6B7280" />
+                  <TextInput
+                    value={editName}
+                    onChangeText={setEditName}
+                    placeholder="e.g. Alex Rivera"
+                    placeholderTextColor="#9CA3AF"
+                    style={styles.fieldTextInput}
+                  />
+                </View>
+              </View>
+
+              {/* Primary Engineering Role */}
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>Primary Engineering Role</Text>
+                <View style={styles.iconInputWrap}>
+                  <VectorCodeIcon size={16} color="#6B7280" />
+                  <TextInput
+                    value={editRole}
+                    onChangeText={setEditRole}
+                    placeholder="e.g. Full Stack Developer"
+                    placeholderTextColor="#9CA3AF"
+                    style={styles.fieldTextInput}
+                  />
+                </View>
+              </View>
+
+              {/* Experience Level Selector */}
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>Experience Level</Text>
+                <View style={styles.selectorPillsRow}>
+                  {['Junior', 'Mid (2-4 yrs)', 'Senior (5+ yrs)', 'Staff / Lead'].map(
+                    (level) => {
+                      const isSelected = editExperience.toLowerCase() === level.toLowerCase();
+                      return (
+                        <TouchableOpacity
+                          key={level}
+                          activeOpacity={0.8}
+                          onPress={() => setEditExperience(level)}
+                          style={[
+                            styles.selectorPill,
+                            isSelected && styles.selectorPillActiveYellow,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.selectorPillText,
+                              isSelected && styles.selectorPillTextActive,
+                            ]}
+                          >
+                            {level}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    }
+                  )}
+                </View>
+              </View>
+
+              {/* Availability Intent Selector */}
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>Availability Intent</Text>
+                <View style={styles.selectorPillsRow}>
+                  {[
+                    'Full-time',
+                    'Part-time (15-20h/w)',
+                    'Open to Co-founder',
+                    'Weekend Hackathons',
+                  ].map((intent) => {
+                    const isSelected = editAvailability.toLowerCase() === intent.toLowerCase();
+                    return (
+                      <TouchableOpacity
+                        key={intent}
+                        activeOpacity={0.8}
+                        onPress={() => setEditAvailability(intent)}
+                        style={[
+                          styles.selectorPill,
+                          isSelected && styles.selectorPillActiveBlue,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.selectorPillText,
+                            isSelected && styles.selectorPillTextActiveWhite,
+                          ]}
+                        >
+                          {intent}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Base Location & Timezone */}
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>Base Location & Timezone</Text>
+                <View style={styles.iconInputWrap}>
+                  <VectorLocationPin size={16} color="#6B7280" />
+                  <TextInput
+                    value={editLocation}
+                    onChangeText={setEditLocation}
+                    placeholder="e.g. Berlin (UTC+2) / Remote"
+                    placeholderTextColor="#9CA3AF"
+                    style={styles.fieldTextInput}
+                  />
+                </View>
+              </View>
+            </View>
+
+            {/* Card 2: Builder Philosophy (Bio) */}
+            <View style={[styles.editSectionCard, BRUTAL_SHADOWS.xs]}>
+              <View style={styles.editSectionHeaderBetween}>
+                <View style={styles.editSectionHeader}>
+                  <DoodleCode symbol="//" color={COLORS.ink} bgColor="#FEF08A" style={{ borderWidth: 0, padding: 0 }} textStyle={{ fontSize: 11 }} />
+                  <Text style={styles.editSectionTitle}>Builder Philosophy</Text>
+                </View>
+                <Text style={styles.charCounterText}>{editBio.length} / 280</Text>
+              </View>
+
+              <TextInput
+                value={editBio}
+                onChangeText={setEditBio}
+                maxLength={280}
+                multiline
+                numberOfLines={4}
+                placeholder="Write what drives your technical decisions and what problems you love solving together..."
+                placeholderTextColor="#9CA3AF"
+                style={styles.bioTextarea}
+              />
+              <Text style={styles.bioHelperText}>
+                Write what drives your technical decisions and what problems you love solving together.
+              </Text>
+            </View>
+
+            {/* Card 3: Tech Stack & Interests */}
+            <View style={[styles.editSectionCard, BRUTAL_SHADOWS.xs]}>
+              <View style={styles.editSectionHeader}>
+                <VectorTerminalIcon size={16} color={COLORS.ink} />
+                <Text style={styles.editSectionTitle}>Tech Stack & Interests</Text>
+              </View>
+
+              <Text style={styles.subFieldLabel}>Core Skills</Text>
+              <View style={styles.editSkillsWrap}>
+                {skillsList.map((skill) => (
+                  <View key={skill} style={styles.editableSkillPill}>
+                    <Text style={styles.editableSkillText}>{skill}</Text>
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => handleRemoveSkill(skill)}
+                      style={styles.removeSkillBtn}
+                    >
+                      <DoodleCross size={9} color={COLORS.ink} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+
+              {/* Add Skill Inline Form */}
+              <View style={styles.addSkillRow}>
+                <TextInput
+                  value={newSkillInput}
+                  onChangeText={setNewSkillInput}
+                  placeholder="+ Add Skill (e.g. GraphQL, Kubernetes)"
+                  placeholderTextColor="#9CA3AF"
+                  style={styles.addSkillInput}
+                  onSubmitEditing={handleAddSkill}
+                />
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={handleAddSkill}
+                  style={styles.addSkillBtn}
+                >
+                  <Text style={styles.addSkillBtnText}>Add</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Collaboration Interests (Starts empty unless user already has interests) */}
+              <Text style={[styles.subFieldLabel, { marginTop: 16 }]}>
+                Collaboration Interests
+              </Text>
+              {interestsList.length > 0 ? (
+                <View style={styles.interestsPillGrid}>
+                  {interestsList.map((interest) => (
+                    <View key={interest} style={[styles.interestTogglePill, styles.interestTogglePillActive]}>
+                      <DoodleCheck size={11} color={COLORS.ink} />
+                      <Text style={[styles.interestToggleText, styles.interestToggleTextActive]}>
+                        {interest}
+                      </Text>
+                      <TouchableOpacity
+                        activeOpacity={0.7}
+                        onPress={() => handleToggleInterest(interest)}
+                        style={{ marginLeft: 4 }}
+                      >
+                        <DoodleCross size={9} color={COLORS.ink} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Text style={[styles.emptyStackText, { marginBottom: 8 }]}>
+                  No collaboration interests added yet. Choose options below or add custom interests:
+                </Text>
+              )}
+
+              {/* Suggestions Grid */}
+              <View style={[styles.interestsPillGrid, { marginTop: 8 }]}>
+                {[
+                  'Early-Stage MVPs',
+                  'Open Source Tooling',
+                  'Weekend Hackathons',
+                  'AI & LLM Apps',
+                  'Developer Tooling',
+                  'Indie Products',
+                ]
+                  .filter((item) => !interestsList.includes(item))
+                  .map((interest) => (
+                    <TouchableOpacity
+                      key={interest}
+                      activeOpacity={0.8}
+                      onPress={() => handleToggleInterest(interest)}
+                      style={styles.interestTogglePill}
+                    >
+                      <View style={styles.interestPlusIcon}>
+                        <Text style={styles.interestPlusText}>+</Text>
+                      </View>
+                      <Text style={styles.interestToggleText}>{interest}</Text>
+                    </TouchableOpacity>
+                  ))}
+              </View>
+            </View>
+
+            {/* Card 4: Public Links & Portfolio */}
+            <View style={[styles.editSectionCard, BRUTAL_SHADOWS.xs]}>
+              <View style={styles.editSectionHeader}>
+                <DoodleCode symbol="<>" color={COLORS.ink} bgColor="#E0F2FE" style={{ borderWidth: 0, padding: 0 }} textStyle={{ fontSize: 10 }} />
+                <Text style={styles.editSectionTitle}>Public Links & Portfolio</Text>
+              </View>
+
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>GitHub Profile</Text>
+                <View style={styles.iconInputWrap}>
+                  <Text style={styles.linkPrefixText}>gh</Text>
+                  <TextInput
+                    value={editGithub}
+                    onChangeText={setEditGithub}
+                    placeholder="https://github.com/username"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    style={styles.fieldTextInput}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>LinkedIn Profile</Text>
+                <View style={styles.iconInputWrap}>
+                  <Text style={styles.linkPrefixText}>in</Text>
+                  <TextInput
+                    value={editLinkedin}
+                    onChangeText={setEditLinkedin}
+                    placeholder="https://linkedin.com/in/username"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    style={styles.fieldTextInput}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.inputFieldBlock}>
+                <Text style={styles.inputFieldLabel}>Personal Website / Blog</Text>
+                <View style={styles.iconInputWrap}>
+                  <Text style={styles.linkPrefixText}>web</Text>
+                  <TextInput
+                    value={editPortfolio}
+                    onChangeText={setEditPortfolio}
+                    placeholder="https://yourdomain.dev"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    style={styles.fieldTextInput}
+                  />
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+
+          {/* Sticky Bottom Bar */}
+          <View
+            style={[
+              styles.modalStickyFooter,
+              { paddingBottom: Math.max(insets.bottom, 14) },
+            ]}
+          >
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setEditModalVisible(false)}
+              style={[styles.footerCancelBtn, BRUTAL_SHADOWS.xs]}
+            >
+              <Text style={styles.footerCancelText}>Cancel</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleSaveProfile}
+              disabled={isSaving}
+              style={[styles.footerSaveBtn, BRUTAL_SHADOWS.xs]}
+            >
+              {isSaving ? (
+                <ActivityIndicator size="small" color={COLORS.ink} />
+              ) : (
+                <>
+                  <Text style={styles.footerSaveText}>Save Changes</Text>
+                  <DoodleArrow direction="right" size={13} color={COLORS.ink} style={{ marginLeft: 6 }} />
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* MODAL 2: SETTINGS & ACCOUNT MODAL                               */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      <Modal
+        visible={settingsModalVisible}
+        animationType="slide"
+        onRequestClose={() => setSettingsModalVisible(false)}
+      >
+        <View style={styles.modalFullContainer}>
+          {/* Header */}
+          <View
+            style={[
+              styles.modalTopNav,
+              { paddingTop: Math.max(insets.top + 8, 16) },
+            ]}
+          >
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setSettingsModalVisible(false)}
+              style={styles.modalBackBtn}
+              accessibilityLabel="Back"
+            >
+              <VectorBackIcon size={16} color={COLORS.ink} />
+            </TouchableOpacity>
+
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={styles.modalNavTitle}>Settings & Account</Text>
+              <Text style={styles.modalNavSubtitle}>Manage preferences & credentials</Text>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setSettingsModalVisible(false)}
+              style={styles.modalCloseCircleBtn}
+              accessibilityLabel="Close"
+            >
+              <DoodleCross size={14} color={COLORS.ink} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Settings Feed */}
+          <ScrollView
+            style={styles.modalFormScroll}
+            contentContainerStyle={[
+              styles.modalFormScrollContent,
+              { paddingBottom: bottomPadding },
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* ── SECTION 1: ACCOUNT INFORMATION ── */}
+            <View style={styles.settingsSectionHeaderRow}>
+              <Text style={styles.settingsSectionLabel}>ACCOUNT INFORMATION</Text>
+              <View style={styles.authBadgePill}>
+                <VectorShieldCheck size={14} color="#059669" />
+                <Text style={styles.authBadgeText}>Authenticated</Text>
+              </View>
+            </View>
+
+            <View style={[styles.settingsGroupCard, BRUTAL_SHADOWS.xs]}>
+              {/* Primary Email */}
+              <View style={styles.settingsRowItem}>
+                <View style={styles.settingsIconCircle}>
+                  <VectorMailIcon size={16} color="#2563EB" />
+                </View>
+                <View style={styles.settingsTextCol}>
+                  <Text style={styles.settingsItemLabel}>Primary Email</Text>
+                  <Text style={styles.settingsItemValue}>
+                    {currentUser?.email || 'user@builder.dev'}
+                  </Text>
+                </View>
+                {currentUser?.isVerified ? (
+                  <View style={styles.verifiedPill}>
+                    <DoodleCheck size={10} color="#15803D" />
+                    <Text style={styles.verifiedPillText}>Verified</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Linked GitHub (Only if available) */}
+              {currentUser?.github ? (
+                <>
+                  <View style={styles.settingsRowDivider} />
+                  <View style={styles.settingsRowItem}>
+                    <View style={styles.settingsIconCircle}>
+                      <Text style={{ fontSize: 11, fontWeight: '900', color: '#18181B' }}>gh</Text>
+                    </View>
+                    <View style={styles.settingsTextCol}>
+                      <Text style={styles.settingsItemLabel}>Linked GitHub</Text>
+                      <Text style={styles.settingsItemValue}>{currentUser.github}</Text>
+                    </View>
+                    <View style={styles.syncedPill}>
+                      <Text style={styles.syncedPillText}>Synced</Text>
+                    </View>
+                  </View>
+                </>
+              ) : null}
+
+              <View style={styles.settingsRowDivider} />
+
+              {/* DevDate Status */}
+              <View style={styles.settingsRowItem}>
+                <View style={styles.settingsIconCircle}>
+                  <VectorCalendarIcon size={16} color="#6B7280" />
+                </View>
+                <View style={styles.settingsTextCol}>
+                  <Text style={styles.settingsItemLabel}>DevDate Status</Text>
+                  <Text style={styles.settingsItemValue}>
+                    {formatMemberSince(currentUser?.createdAt)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.settingsRowDivider} />
+
+              {/* Change Password */}
               <TouchableOpacity
-                onPress={() => setEditModalVisible(false)}
-                style={[styles.modalCloseBtn, BRUTAL_SHADOWS.xs]}
+                activeOpacity={0.7}
+                onPress={() =>
+                  Alert.alert(
+                    'Change Password',
+                    'Password reset requests can be dispatched from the login screen or via auth settings.'
+                  )
+                }
+                style={styles.settingsRowItem}
               >
-                <Text style={styles.modalCloseText}>X</Text>
+                <View style={styles.settingsIconCircle}>
+                  <VectorLockIcon size={16} color="#6B7280" />
+                </View>
+                <View style={styles.settingsTextCol}>
+                  <Text style={styles.settingsItemLabel}>Change Password</Text>
+                  <Text style={styles.settingsItemSubtext}>Tap to update credentials</Text>
+                </View>
+                <VectorChevronRight size={14} color="#9CA3AF" />
               </TouchableOpacity>
             </View>
 
-            <DoodleUnderline width="100%" color={COLORS.cyan} height={3} style={{ marginBottom: 12 }} />
+            {/* ── SECTION 2: PREFERENCES (Genuine local persistence across restarts) ── */}
+            <Text style={[styles.settingsSectionLabel, { marginTop: 18 }]}>PREFERENCES</Text>
 
-            <ScrollView style={styles.editFormScroll} showsVerticalScrollIndicator={false}>
-              {/* Avatar Section */}
-              <View style={styles.editFieldGroup}>
-                <View style={styles.avatarLabelRow}>
-                  <Text style={styles.editFieldLabel}>PROFILE PICTURE / AVATAR</Text>
-                  <View style={styles.voxelTagPill}>
-                    <Text style={styles.voxelTagText}>PHOTO OR AVATAR</Text>
-                  </View>
+            <View style={[styles.settingsGroupCard, BRUTAL_SHADOWS.xs]}>
+              {/* Push Notifications */}
+              <View style={styles.settingsRowItem}>
+                <View style={styles.settingsIconCircle}>
+                  <VectorBellIcon size={16} color="#2563EB" />
                 </View>
-
-                <View style={[styles.editAvatarWrap, BRUTAL_SHADOWS.xs]}>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={promptAvatarChoice}
-                    style={{ position: 'relative' }}
-                  >
-                    {editAvatar.trim() ? (
-                      <Image
-                        source={{ uri: editAvatar.trim() }}
-                        style={styles.editAvatarPreview}
-                        onError={() => {}}
-                      />
-                    ) : (
-                      <View style={[styles.editAvatarPreview, styles.avatarFallbackWrap]}>
-                        <Text style={styles.avatarFallbackLetter}>
-                          {editName?.charAt(0)?.toUpperCase() || 'D'}
-                        </Text>
-                      </View>
-                    )}
-                    <View style={styles.editAvatarBadge}>
-                      <Text style={styles.editAvatarBadgeText}>TAP</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <View style={styles.editAvatarControls}>
-                    {/* Primary Button: Upload Photo */}
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={handlePickProfileImage}
-                      style={[styles.uploadPhotoBtn, BRUTAL_SHADOWS.xs]}
-                    >
-                      <DoodleSparkle size={13} color={COLORS.ink} />
-                      <Text style={styles.uploadPhotoBtnText}>UPLOAD MY PHOTO</Text>
-                    </TouchableOpacity>
-
-                    {/* Secondary Button: Toggle DiceBear styles */}
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={() => setShowDicebearPicker(!showDicebearPicker)}
-                      style={[styles.dicebearToggleBtn, BRUTAL_SHADOWS.xs]}
-                    >
-                      <Text style={styles.dicebearToggleBtnText}>
-                        {showDicebearPicker ? 'HIDE AVATAR STYLES' : 'OR USE DICEBEAR AVATAR'}
-                      </Text>
-                    </TouchableOpacity>
-
-                    {/* Voxel & Pop Art Styles */}
-                    {showDicebearPicker && (
-                      <View style={{ marginTop: 8 }}>
-                        <View style={styles.presetRow}>
-                          {DICEBEAR_STYLES.map((styleObj) => {
-                            const isSelected = editAvatar.includes(`/${styleObj.id}/`);
-                            return (
-                              <TouchableOpacity
-                                key={styleObj.id}
-                                activeOpacity={0.8}
-                                onPress={() => {
-                                  const newAv = getDiceBearAvatar(editName || currentUser?.name || 'Developer', styleObj.id);
-                                  setEditAvatar(newAv);
-                                }}
-                                style={[
-                                  styles.presetBtn,
-                                  isSelected && styles.presetBtnActive,
-                                  BRUTAL_SHADOWS.xs,
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.presetBtnText,
-                                    isSelected && styles.presetBtnTextActive,
-                                  ]}
-                                >
-                                  {styleObj.name}
-                                </Text>
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </View>
-
-                        {/* Quick Voxel Actions */}
-                        <View style={styles.voxelActionsRow}>
-                          <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() => {
-                              const randSeed = `dev-${Math.random().toString(36).substring(2, 7)}`;
-                              setEditAvatar(getDiceBearAvatar(randSeed, 'voxel-bot'));
-                            }}
-                            style={[styles.randomVoxelBtn, BRUTAL_SHADOWS.xs]}
-                          >
-                            <DoodleSparkle size={12} color={COLORS.ink} />
-                            <Text style={styles.randomVoxelText}>RANDOMIZE</Text>
-                          </TouchableOpacity>
-
-                          <TouchableOpacity
-                            activeOpacity={0.8}
-                            onPress={() => {
-                              setEditAvatar(getDiceBearAvatar(editName || currentUser?.name || 'Developer', 'voxel-bot'));
-                            }}
-                            style={[styles.presetClearBtn, BRUTAL_SHADOWS.xs]}
-                          >
-                            <Text style={styles.presetClearText}>RESET</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    )}
-                  </View>
+                <View style={styles.settingsTextCol}>
+                  <Text style={styles.settingsItemLabel}>Push Notifications</Text>
+                  <Text style={styles.settingsItemSubtext}>
+                    Alerts for invitations, new mutual matches, and direct messages
+                  </Text>
                 </View>
-              </View>
-
-              {/* Name */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>FULL NAME</Text>
-                <TextInput
-                  value={editName}
-                  onChangeText={setEditName}
-                  placeholder="e.g. Rahul Patel"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
+                <Switch
+                  value={pushNotificationsEnabled}
+                  onValueChange={(val) => {
+                    setPushNotificationsEnabled(val);
+                    showToast(val ? 'NOTIFICATIONS ON' : 'NOTIFICATIONS MUTED');
+                  }}
+                  trackColor={{ false: '#E5E7EB', true: '#F5B731' }}
+                  thumbColor="#FFFFFF"
                 />
               </View>
 
-              {/* Role */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>HEADLINE ROLE</Text>
-                <TextInput
-                  value={editRole}
-                  onChangeText={setEditRole}
-                  placeholder="e.g. Backend Developer"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
+              <View style={styles.settingsRowDivider} />
+
+              {/* Sound Effects */}
+              <View style={styles.settingsRowItem}>
+                <View style={styles.settingsIconCircle}>
+                  <VectorSpeakerIcon size={16} color="#2563EB" />
+                </View>
+                <View style={styles.settingsTextCol}>
+                  <Text style={styles.settingsItemLabel}>Sound Effects</Text>
+                  <Text style={styles.settingsItemSubtext}>
+                    In-app audio cues for incoming messages and match reveals
+                  </Text>
+                </View>
+                <Switch
+                  value={soundEnabled}
+                  onValueChange={(val) => {
+                    setSoundEnabled(val);
+                    showToast(val ? 'SOUND EFFECTS ON' : 'SOUND MUTED');
+                  }}
+                  trackColor={{ false: '#E5E7EB', true: '#F5B731' }}
+                  thumbColor="#FFFFFF"
                 />
               </View>
+            </View>
 
-              {/* Experience */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>EXPERIENCE LEVEL</Text>
-                <TextInput
-                  value={editExperience}
-                  onChangeText={setEditExperience}
-                  placeholder="e.g. 3+ Years (Senior)"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
-                />
-              </View>
+            {/* ── SECTION 3: PRIVACY & DATA ── */}
+            <Text style={[styles.settingsSectionLabel, { marginTop: 18 }]}>PRIVACY & DATA</Text>
 
-              {/* Location */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>LOCATION / REMOTE</Text>
-                <TextInput
-                  value={editLocation}
-                  onChangeText={setEditLocation}
-                  placeholder="e.g. Bangalore / Remote"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* Bio */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>BIO / PITCH</Text>
-                <TextInput
-                  value={editBio}
-                  onChangeText={setEditBio}
-                  placeholder="Tell developers what you love building..."
-                  placeholderTextColor={COLORS.textLight}
-                  multiline
-                  numberOfLines={3}
-                  style={[styles.formInput, styles.multilineInput]}
-                />
-              </View>
-
-              {/* Skills */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>SKILLS (COMMA-SEPARATED)</Text>
-                <TextInput
-                  value={editSkills}
-                  onChangeText={setEditSkills}
-                  placeholder="Python, Go, Docker, AWS, React"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* Interests */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>INTERESTS (COMMA-SEPARATED)</Text>
-                <TextInput
-                  value={editInterests}
-                  onChangeText={setEditInterests}
-                  placeholder="AI/ML, Open Source, DevTools, Startups"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* Availability */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>AVAILABILITY</Text>
-                <TextInput
-                  value={editAvailability}
-                  onChangeText={setEditAvailability}
-                  placeholder="e.g. Full-time, 15-20 hrs/week, Open to hackathons"
-                  placeholderTextColor={COLORS.textLight}
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* Social Links Section Header */}
-              <View style={styles.editSocialDivider}>
-                <DoodleStar size={10} color={COLORS.cyan} />
-                <Text style={styles.editSocialDividerText}>SOCIAL & PORTFOLIO LINKS</Text>
-              </View>
-
-              {/* GitHub */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>GITHUB PROFILE / URL</Text>
-                <TextInput
-                  value={editGithub}
-                  onChangeText={setEditGithub}
-                  placeholder="https://github.com/username"
-                  placeholderTextColor={COLORS.textLight}
-                  autoCapitalize="none"
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* LinkedIn */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>LINKEDIN PROFILE / URL</Text>
-                <TextInput
-                  value={editLinkedin}
-                  onChangeText={setEditLinkedin}
-                  placeholder="https://linkedin.com/in/username"
-                  placeholderTextColor={COLORS.textLight}
-                  autoCapitalize="none"
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* Portfolio */}
-              <View style={styles.editFieldGroup}>
-                <Text style={styles.editFieldLabel}>PORTFOLIO / WEBSITE URL</Text>
-                <TextInput
-                  value={editPortfolio}
-                  onChangeText={setEditPortfolio}
-                  placeholder="https://yourportfolio.dev"
-                  placeholderTextColor={COLORS.textLight}
-                  autoCapitalize="none"
-                  style={styles.formInput}
-                />
-              </View>
-
-              {/* Save Button */}
+            <View style={[styles.settingsGroupCard, BRUTAL_SHADOWS.xs]}>
+              {/* Terms & Privacy Notice */}
               <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleSaveProfile}
-                disabled={isSaving}
-                style={[styles.saveProfileBtn, BRUTAL_SHADOWS.sm, isSaving && { opacity: 0.65 }]}
+                activeOpacity={0.7}
+                onPress={() =>
+                  Alert.alert(
+                    'DevDate Terms & Privacy',
+                    'DevDate protects developer identity, communication confidentiality, and open-source project safety.'
+                  )
+                }
+                style={styles.settingsRowItem}
               >
-                {isSaving ? (
-                  <ActivityIndicator color={COLORS.ink} size="small" />
-                ) : (
-                  <>
-                    <DoodleCheck size={14} color={COLORS.ink} />
-                    <Text style={styles.saveProfileBtnText}>SAVE PROFILE CHANGES</Text>
-                  </>
-                )}
+                <View style={styles.settingsIconCircle}>
+                  <VectorShieldCheck size={16} color="#6B7280" />
+                </View>
+                <View style={styles.settingsTextCol}>
+                  <Text style={styles.settingsItemLabel}>Privacy Policy & Terms</Text>
+                  <Text style={styles.settingsItemSubtext}>
+                    Compliance, cookie policy, legal
+                  </Text>
+                </View>
+                <VectorChevronRight size={14} color="#9CA3AF" />
               </TouchableOpacity>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
+            </View>
+
+            {/* ── SECTION 4: ACCOUNT ACTIONS ── */}
+            <Text style={[styles.settingsSectionLabel, { marginTop: 18 }]}>ACCOUNT ACTIONS</Text>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                setSettingsModalVisible(false);
+                if (onLogout) onLogout();
+                else logout();
+              }}
+              style={[styles.logoutBtnCard, BRUTAL_SHADOWS.xs]}
+            >
+              <VectorLogoutIcon size={16} color="#DC2626" />
+              <Text style={styles.logoutBtnText}>Log Out</Text>
+            </TouchableOpacity>
+
+            {/* Footer */}
+            <View style={styles.settingsFooterWrap}>
+              <Text style={styles.settingsVersionText}>DevDate Mobile v2.4.0 (Build 418)</Text>
+              <Text style={styles.settingsSubFooterText}>
+                Crafted with care for builder communities
+              </Text>
+            </View>
+          </ScrollView>
+        </View>
       </Modal>
     </View>
   );
 }
 
-// ============================================================================
-// STYLES — Pop Art x Doodle Art Design System
-// ============================================================================
+// ─── Stylesheet ───────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.creamBg,
+    backgroundColor: COLORS.canvas,
   },
 
-  // ========= HEADER BAR =========
+  // ── Header Bar ──
   headerBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.yellow,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 10,
-    borderBottomWidth: BORDERS.thick,
-    borderBottomColor: COLORS.borderBlack,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    backgroundColor: COLORS.canvas,
   },
-  headerBackBtn: {
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerTerminalWrap: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#18181B',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerBackIcon: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: COLORS.ink,
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerCenterPill: {
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#18181B',
+    letterSpacing: -0.3,
+  },
+  matchScorePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  headerCenterText: {
-    fontSize: 10.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  headerEditPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  miniHeaderCode: {
-    paddingHorizontal: 3,
-    paddingVertical: 0,
-    borderRadius: 3,
-    borderWidth: 1,
-  },
-  headerEditText: {
-    fontSize: 10.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  headerMatchScorePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.pillGreen,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.green,
-    borderRadius: BORDER_RADIUS.pill,
+    backgroundColor: '#D1FAE5',
+    borderWidth: 1.5,
+    borderColor: '#10B981',
+    borderRadius: 9999,
     paddingHorizontal: 10,
     paddingVertical: 4,
+    gap: 4,
   },
-  headerMatchScoreText: {
-    fontSize: 10.5,
+  matchScoreText: {
+    fontSize: 11,
     fontWeight: '900',
-    color: '#15803D',
-    letterSpacing: 0.4,
-  },
-  headerSettingsBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerSettingsIcon: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: COLORS.ink,
-    fontFamily: FONTS.mono,
+    color: '#065F46',
   },
 
-  // ========= TOAST =========
+  // ── Toast ──
   toastContainer: {
     position: 'absolute',
     top: 60,
     alignSelf: 'center',
     zIndex: 999,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    borderRadius: 9999,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
   },
   toastText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.4,
+    color: '#18181B',
   },
 
-  // ========= SCROLL AREA =========
-  scrollArea: {
-    flex: 1,
-  },
+  // ── Scroll Content ──
   scrollContent: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
-    paddingBottom: 30,
+    paddingHorizontal: 20,
+    paddingTop: 8,
   },
 
-  // ========= HERO CARD =========
+  // ── Card 1: Hero Identity Card ──
   heroCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xl,
-    padding: 16,
-    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    padding: 20,
+    alignItems: 'center',
+    marginBottom: 16,
     overflow: 'hidden',
   },
-  heroBannerCard: {
-    width: '100%',
-    height: 245,
-    borderRadius: BORDER_RADIUS.xl,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    overflow: 'hidden',
-    backgroundColor: COLORS.creamBg,
-    marginBottom: 14,
-  },
-  heroBannerImage: {
-    width: '100%',
-    height: '100%',
-  },
-  heroYellowStripe: {
+  heroTopBanner: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 6,
-    backgroundColor: COLORS.yellow,
+    height: 70,
+    backgroundColor: '#FFF7ED',
+    borderBottomWidth: 1,
+    borderBottomColor: '#FFEDD5',
   },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
+  heroAvatarContainer: {
+    position: 'relative',
+    marginTop: 10,
     marginBottom: 12,
   },
-  heroAvatarWrap: {
-    position: 'relative',
-  },
   heroAvatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 2.5,
+    borderColor: '#18181B',
+    backgroundColor: '#FFFFFF',
   },
-  avatarFallbackWrap: {
-    backgroundColor: COLORS.yellow,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarFallbackLetter: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  avatarOnlineDot: {
+  heroVerifiedBadgeWrap: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: COLORS.lime,
-    borderWidth: 2.5,
-    borderColor: COLORS.borderBlack,
-  },
-  heroInfoCol: {
-    flex: 1,
   },
   heroName: {
-    fontSize: 21,
+    fontSize: 24,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
+    color: '#18181B',
     marginBottom: 4,
+    textAlign: 'center',
   },
-  heroRolePill: {
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.creamDark,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginBottom: 4,
+  heroRole: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4B5563',
+    marginBottom: 12,
+    textAlign: 'center',
   },
-  heroRoleText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.ink,
-    fontFamily: FONTS.mono,
-  },
-  heroSubMeta: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    fontFamily: FONTS.mono,
-  },
-  heroCornerAccent: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-  },
-  heroMetaRow: {
+  heroLocationPill: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 4,
+    alignItems: 'center',
+    backgroundColor: '#F9FAFB',
+    borderRadius: 9999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginBottom: 18,
+    gap: 8,
   },
-  metaPill: {
+  locItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.creamDark,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
   },
-  metaPillLabel: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
+  locText: {
+    fontSize: 12,
+    color: '#6B7280',
+    fontWeight: '600',
   },
-  metaPillValue: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
+  locDotDivider: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#D1D5DB',
   },
-
-  // Availability Bar
-  availabilityBar: {
+  activeStatusItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    borderWidth: BORDERS.thin,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    marginBottom: 12,
+    gap: 5,
   },
-  availabilityBarText: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.4,
+  activeGreenDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#10B981',
+  },
+  activeStatusText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#059669',
   },
 
-  // Stats Row
-  statsRow: {
+  // Stats Box
+  statsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: 10,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+    width: '100%',
+    paddingVertical: 14,
   },
-  statBox: {
+  statCol: {
     alignItems: 'center',
+    flex: 1,
   },
-  statNumber: {
-    fontSize: 18,
+  statValue: {
+    fontSize: 22,
     fontWeight: '900',
-    color: COLORS.ink,
+    marginBottom: 2,
   },
   statLabel: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '800',
-    color: COLORS.textMuted,
-    marginTop: 2,
-    letterSpacing: 0.3,
+    color: '#6B7280',
+    letterSpacing: 0.5,
   },
   statDivider: {
-    width: 2,
-    height: 24,
-    backgroundColor: COLORS.borderBlack,
+    width: 1,
+    height: 28,
+    backgroundColor: '#E5E7EB',
+  },
+  candidateExpWrap: {
+    alignItems: 'center',
+    backgroundColor: '#F9FAFB',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    width: '100%',
+  },
+  candidateExpLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#6B7280',
+    marginBottom: 2,
+  },
+  candidateExpValue: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#18181B',
   },
 
-  // ========= SECTION CARDS =========
+  // ── Section Card General ──
   sectionCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: 14,
-    marginBottom: 12,
-    ...BRUTAL_SHADOWS.xs,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    padding: 16,
+    marginBottom: 14,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+    marginBottom: 12,
   },
-  sectionIcon: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 3,
-    borderWidth: 1,
+  headerDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
-  sectionTitle: {
-    fontSize: 11,
+  sectionHeading: {
+    fontSize: 15,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.6,
+    color: '#18181B',
   },
-  sectionHint: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-    marginLeft: 4,
-  },
-  sectionUnderline: {
-    marginTop: 6,
-    marginBottom: 10,
+  bioBodyText: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: '#374151',
   },
 
-  // Bio
-  bioText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    lineHeight: 19,
+  // Core Tech & Proficiency
+  categoryGroupMargin: {
+    marginTop: 12,
   },
-
-  // Chips
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  skillChip: {
-    backgroundColor: COLORS.pillBlue,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.cyan,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  skillChipText: {
+  categorySubheading: {
     fontSize: 11,
     fontWeight: '800',
-    color: COLORS.ink,
-  },
-  interestChip: {
-    backgroundColor: COLORS.pillYellow,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.yellow,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  interestChipText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.ink,
-  },
-
-  // Looking To
-  lookingToGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  lookingToPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  lookingToPillActive: {
-    backgroundColor: COLORS.yellow,
-    borderColor: COLORS.borderBlack,
-    borderWidth: BORDERS.regular,
-  },
-  emptyCheckbox: {
-    width: 11,
-    height: 11,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: COLORS.textMuted,
-  },
-  lookingToText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  lookingToTextActive: {
-    color: COLORS.ink,
-    fontWeight: '900',
-  },
-
-  // Social Links
-  socialLinksCol: {
-    gap: 8,
-  },
-  socialLinkCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  socialLinkLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  socialIconCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  socialIconLabel: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-    fontFamily: FONTS.mono,
-  },
-  socialLinkTextCol: {
-    flex: 1,
-  },
-  socialLinkType: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-    marginBottom: 1,
-  },
-  socialLinkUrl: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-
-  // ========= OWN PROFILE ACTIONS =========
-  ownActionsWrap: {
-    marginTop: 4,
-    gap: 10,
-  },
-  primaryActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: 13,
-  },
-  btnIcon: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 3,
-    borderWidth: 1,
-  },
-  primaryActionText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  secondaryActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: 12,
-  },
-  secondaryActionText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
+    color: '#6B7280',
+    marginBottom: 6,
+    textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
-  logoutActionBtn: {
+  skillsTagRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: 6,
-    backgroundColor: COLORS.pillCoral,
-    borderWidth: BORDERS.regular,
-    borderColor: '#DC2626',
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: 12,
-    marginTop: 4,
   },
-  logoutActionText: {
+  skillPill: {
+    borderRadius: 9999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderWidth: 1,
+  },
+  skillPillText: {
     fontSize: 12,
-    fontWeight: '900',
-    color: '#DC2626',
-    letterSpacing: 0.5,
+    fontWeight: '700',
   },
-  bottomBadgeRow: {
-    alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 4,
+  skillPillBlue: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+  },
+  skillPillTextBlue: {
+    color: '#1D4ED8',
+  },
+  skillPillRose: {
+    backgroundColor: '#FFF1F2',
+    borderColor: '#FECDD3',
+  },
+  skillPillTextRose: {
+    color: '#BE123C',
+  },
+  skillPillTeal: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  skillPillTextTeal: {
+    color: '#047857',
+  },
+  skillPillAmber: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#FDE68A',
+  },
+  skillPillTextAmber: {
+    color: '#B45309',
+  },
+  emptyStackText: {
+    fontSize: 12.5,
+    color: '#6B7280',
+    fontStyle: 'italic',
   },
 
-  // ========= FLOATING ACTIONS (3rd PARTY) =========
-  floatingActionsRow: {
-    position: 'absolute',
-    bottom: 8,
-    left: 16,
-    right: 16,
+  // Looking to Collaborate
+  collabList: {
+    gap: 8,
+  },
+  collabItemCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    padding: 10,
+    gap: 12,
   },
-  actionBtnRound: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionBtnSkip: {
-    backgroundColor: COLORS.coral,
-  },
-  actionBtnLike: {
-    backgroundColor: COLORS.lime,
-  },
-  actionIconImg: {
-    width: 28,
-    height: 28,
-  },
-  letsBuildStickerBtn: {
-    flex: 1,
-    height: 75,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  letsBuildImage: {
-    width: 100,
-    height: 75,
-  },
-
-  // ========= MODAL SHARED =========
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCloseBtn: {
+  collabIconWrap: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modalCloseText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: COLORS.ink,
+  collabItemText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#18181B',
   },
 
-  // ========= SETTINGS MODAL =========
-  settingsModalCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xl,
-    padding: 20,
-    width: '100%',
-    maxWidth: 360,
-  },
-  settingsHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  settingsHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  // Public Links & Portfolio
+  linksCol: {
     gap: 8,
   },
-  settingsHeaderIcon: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1.5,
+  linkRowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
   },
-  settingsHeaderTitle: {
-    fontSize: 18,
+  linkIconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#E5E7EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  linkIconCircleText: {
+    fontSize: 10,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.6,
+    color: '#18181B',
   },
-  settingsQuickEditBtn: {
+  linkUrlText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2563EB',
+    flex: 1,
+  },
+
+  // Bottom Buttons
+  bottomActionsWrap: {
+    gap: 10,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  editProfileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#F5B731',
+    borderRadius: 9999,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    paddingVertical: 14,
     gap: 8,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 16,
   },
-  settingsQuickEditText: {
-    fontSize: 11,
+  editProfileBtnText: {
+    fontSize: 14,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.4,
-    flex: 1,
+    color: '#18181B',
   },
-  settingsSectionLabel: {
+  settingsPrefBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    marginBottom: 10,
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 9999,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    paddingVertical: 13,
+    gap: 8,
   },
-  settingsSectionLabelText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.textMuted,
-    letterSpacing: 0.5,
+  settingsPrefBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#18181B',
   },
-  settingsToggleItem: {
+  passCandidateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF1F2',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#DC2626',
+    paddingVertical: 12,
+    gap: 6,
+  },
+  passCandidateBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#DC2626',
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // MODAL SHARED STYLES
+  // ═══════════════════════════════════════════════════════════════
+  modalFullContainer: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  modalTopNav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: COLORS.canvas,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  modalBackBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCloseCircleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalNavTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#18181B',
+  },
+  modalNavSubtitle: {
+    fontSize: 11.5,
+    color: '#6B7280',
+    marginTop: 1,
+  },
+  modalSaveNavBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: '#FEF08A',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+  },
+  modalSaveNavText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#18181B',
+  },
+
+  // Modal Form Scroll
+  modalFormScroll: {
+    flex: 1,
+  },
+  modalFormScrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 30,
+  },
+
+  // Edit Sections
+  editSectionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    padding: 16,
+    marginBottom: 16,
+  },
+  editSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 14,
+  },
+  editSectionHeaderBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 10,
   },
-  settingsToggleInfo: {
-    flex: 1,
-    marginRight: 10,
-  },
-  settingsToggleTitle: {
-    fontSize: 12,
+  editSectionTitle: {
+    fontSize: 15,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
+    color: '#18181B',
   },
-  settingsToggleSub: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-    marginTop: 2,
+  charCounterText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6B7280',
   },
-  switchStyle: {
-    transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }],
+
+  // Avatar Center
+  editAvatarCenter: {
+    alignItems: 'center',
+    marginBottom: 16,
   },
-  settingsLogoutBtn: {
+  editAvatarWrap: {
+    position: 'relative',
+    marginBottom: 10,
+  },
+  editAvatarPreview: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    backgroundColor: '#FFFFFF',
+  },
+  cameraBadgeBtn: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+  },
+  avatarBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 6,
+  },
+  avatarSubBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  avatarSubBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#18181B',
+  },
+  avatarRecommendationText: {
+    fontSize: 10.5,
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+
+  // DiceBear Drawer
+  dicebearDrawer: {
+    width: '100%',
+    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    padding: 10,
+    marginTop: 10,
+  },
+  dicebearGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 8,
+  },
+  dicebearOptionPill: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  dicebearOptionPillActive: {
+    backgroundColor: '#F5B731',
+    borderColor: '#18181B',
+  },
+  dicebearOptionText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#374151',
+  },
+  dicebearOptionTextActive: {
+    color: '#18181B',
+    fontWeight: '900',
+  },
+  randomDicebearBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.pillCoral,
-    borderWidth: BORDERS.regular,
-    borderColor: '#DC2626',
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 10,
+    backgroundColor: '#FEF08A',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    paddingVertical: 6,
   },
-  settingsLogoutText: {
-    fontSize: 12,
+  randomDicebearText: {
+    fontSize: 11,
     fontWeight: '900',
-    color: '#DC2626',
-    letterSpacing: 0.5,
-  },
-  settingsFooterBadge: {
-    alignItems: 'center',
-    marginTop: 14,
+    color: '#18181B',
   },
 
-  // ========= EDIT PROFILE MODAL =========
-  editModalCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xl,
-    padding: 20,
-    width: '100%',
-    maxWidth: 380,
-    maxHeight: '85%',
-  },
-  editHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  editHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  editHeaderIcon: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1.5,
-  },
-  editHeaderTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.6,
-  },
-  editFormScroll: {
-    width: '100%',
-  },
-  editFieldGroup: {
+  // Inputs
+  inputFieldBlock: {
     marginBottom: 12,
   },
-  editFieldLabel: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-    marginBottom: 5,
+  inputFieldLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#374151',
+    marginBottom: 6,
   },
-  formInput: {
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.ink,
-  },
-  multilineInput: {
-    minHeight: 70,
-    textAlignVertical: 'top',
-  },
-  editAvatarWrap: {
+  iconInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORS.creamBg,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: 10,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
+    gap: 8,
   },
-  editAvatarPreview: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-  },
-  editAvatarControls: {
+  fieldTextInput: {
     flex: 1,
+    fontSize: 13,
+    color: '#18181B',
   },
-  presetRow: {
+  linkPrefixText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#18181B',
+    fontFamily: FONTS.mono,
+  },
+
+  // Selector Pills
+  selectorPillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
   },
-  presetBtn: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
+  selectorPill: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  selectorPillActiveYellow: {
+    backgroundColor: '#F5B731',
+    borderColor: '#18181B',
+    borderWidth: 1.5,
+  },
+  selectorPillActiveBlue: {
+    backgroundColor: '#2563EB',
+    borderColor: '#18181B',
+    borderWidth: 1.5,
+  },
+  selectorPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#4B5563',
+  },
+  selectorPillTextActive: {
+    color: '#18181B',
+    fontWeight: '900',
+  },
+  selectorPillTextActiveWhite: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+  },
+
+  // Textarea
+  bioTextarea: {
+    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    padding: 12,
+    fontSize: 13,
+    color: '#18181B',
+    minHeight: 90,
+    textAlignVertical: 'top',
+    marginBottom: 6,
+  },
+  bioHelperText: {
+    fontSize: 11,
+    color: '#6B7280',
+    lineHeight: 15,
+  },
+
+  // Skills Editing
+  subFieldLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#4B5563',
+    marginBottom: 8,
+  },
+  editSkillsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
+  },
+  editableSkillPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EFF6FF',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingLeft: 10,
+    paddingRight: 6,
+    paddingVertical: 4,
+    gap: 5,
+  },
+  editableSkillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1E40AF',
+  },
+  removeSkillBtn: {
+    padding: 2,
+  },
+  addSkillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  addSkillInput: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    fontSize: 12.5,
+    color: '#18181B',
+  },
+  addSkillBtn: {
+    backgroundColor: '#FEF08A',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  addSkillBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#18181B',
+  },
+
+  // Interests Grid
+  interestsPillGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  interestTogglePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  interestTogglePillActive: {
+    backgroundColor: '#FEF08A',
+    borderColor: '#18181B',
+    borderWidth: 1.5,
+  },
+  interestPlusIcon: {
+    width: 12,
+    height: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  interestPlusText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#6B7280',
+    lineHeight: 12,
+  },
+  interestToggleText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#4B5563',
+  },
+  interestToggleTextActive: {
+    color: '#18181B',
+    fontWeight: '900',
+  },
+
+  // Modal Sticky Footer
+  modalStickyFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 2,
+    borderTopColor: '#18181B',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 12,
+  },
+  footerCancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#18181B',
+    paddingVertical: 12,
+  },
+  footerCancelText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#18181B',
+  },
+  footerSaveBtn: {
+    flex: 1.6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5B731',
+    borderRadius: 9999,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    paddingVertical: 12,
+  },
+  footerSaveText: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    color: '#18181B',
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // SETTINGS MODAL STYLES
+  // ═══════════════════════════════════════════════════════════════
+  settingsSectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  settingsSectionLabel: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#6B7280',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
+  authBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    borderRadius: 9999,
     paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  authBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  settingsGroupCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#18181B',
+    paddingHorizontal: 14,
     paddingVertical: 4,
   },
-  presetBtnActive: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-  },
-  presetBtnText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  presetBtnTextActive: {
-    color: COLORS.ink,
-  },
-  avatarLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  voxelTagPill: {
-    backgroundColor: COLORS.cyan,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  voxelTagText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  voxelActionsRow: {
+  settingsRowItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
+    paddingVertical: 12,
   },
-  randomVoxelBtn: {
+  settingsRowDivider: {
+    height: 1,
+    backgroundColor: '#F3F4F6',
+  },
+  settingsIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  settingsTextCol: {
     flex: 1,
+  },
+  settingsItemLabel: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#18181B',
+    marginBottom: 2,
+  },
+  settingsItemValue: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#4B5563',
+  },
+  settingsItemSubtext: {
+    fontSize: 11,
+    color: '#6B7280',
+    lineHeight: 15,
+  },
+  verifiedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.lime,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingVertical: 6,
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    borderRadius: 9999,
     paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
   },
-  randomVoxelText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
-  },
-  presetClearBtn: {
-    backgroundColor: COLORS.creamDark,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  presetClearText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  uploadPhotoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    marginBottom: 6,
-  },
-  uploadPhotoBtnText: {
+  verifiedPillText: {
     fontSize: 10.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.4,
+    fontWeight: '800',
+    color: '#15803D',
   },
-  dicebearToggleBtn: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.xs,
-    paddingVertical: 6,
+  syncedPill: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 9999,
     paddingHorizontal: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
   },
-  dicebearToggleBtnText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
+  syncedPillText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#2563EB',
   },
-  editAvatarBadge: {
-    position: 'absolute',
-    bottom: -4,
-    right: -4,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.thin,
-    borderColor: COLORS.borderBlack,
-    borderRadius: 8,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  editAvatarBadgeText: {
-    fontSize: 8,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  editSocialDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 12,
-    paddingTop: 4,
-  },
-  editSocialDividerText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.textMuted,
-    letterSpacing: 0.5,
-  },
-  saveProfileBtn: {
+  logoutBtnCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.heavy,
-    borderColor: COLORS.borderBlack,
-    borderRadius: BORDER_RADIUS.md,
-    paddingVertical: 13,
-    marginTop: 6,
-    marginBottom: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 9999,
+    borderWidth: 2,
+    borderColor: '#DC2626',
+    paddingVertical: 14,
+    marginTop: 4,
   },
-  saveProfileBtnText: {
-    fontSize: 13,
+  logoutBtnText: {
+    fontSize: 13.5,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
+    color: '#DC2626',
+  },
+  settingsFooterWrap: {
+    alignItems: 'center',
+    marginTop: 24,
+    marginBottom: 10,
+  },
+  settingsVersionText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#6B7280',
+    marginBottom: 2,
+  },
+  settingsSubFooterText: {
+    fontSize: 10,
+    color: '#9CA3AF',
+  },
+  passCandidateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF1F2',
+    borderRadius: 9999,
+    borderWidth: 1.5,
+    borderColor: '#DC2626',
+    paddingVertical: 12,
+    gap: 6,
+  },
+  passCandidateBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#DC2626',
   },
 });

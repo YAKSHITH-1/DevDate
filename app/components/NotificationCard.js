@@ -1,145 +1,162 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { COLORS, BORDERS, BORDER_RADIUS, BRUTAL_SHADOWS, FONTS } from '../styles/theme';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from 'react-native';
 import { DoodleStar, DoodleCheck, DoodleCross, DoodleCode, DoodleArrow } from './DoodleElements';
 import { resolveProfileAvatar } from '../utils/avatar';
 
 /**
- * Illustrated Activity Card for DevDate Notifications
- * Conforms to Pop Art x Doodle Art visual system with ZERO Unicode emojis.
+ * Modern Notification Card
+ * Direct implementation of devd/assets/Redesigned-UI/Modals-notification/DevDate - Notifications Sheet@2x.png
+ * ZERO Unicode emojis.
  */
-export default function NotificationCard({ notification, onPress }) {
+function NotificationCard({ notification, onPress }) {
   if (!notification) return null;
 
-  const { id, title, message, time, read, type, actor, project } = notification;
+  const { id, title, message, time, read, readAt, type, actor, project } = notification;
+  const isRead = Boolean(read || readAt);
 
   const getTypeMeta = () => {
     switch (type) {
       case 'INVITATION_RECEIVED':
         return {
-          label: 'INVITE',
-          bgColor: COLORS.pillCoral,
-          borderColor: COLORS.coral,
-          textColor: '#DC2626',
-          icon: <DoodleStar size={12} color={COLORS.coral} />,
+          label: 'INVITATION',
+          actionText: 'View invitation',
+          badgeBg: '#FEF3C7',
+          badgeColor: '#92400E',
+          icon: <DoodleStar size={11} color="#92400E" />,
         };
       case 'INVITATION_ACCEPTED':
         return {
           label: 'ACCEPTED',
-          bgColor: COLORS.pillGreen,
-          borderColor: COLORS.green,
-          textColor: '#15803D',
-          icon: <DoodleCheck size={12} color={COLORS.green} />,
+          actionText: 'View squad',
+          badgeBg: '#DCFCE7',
+          badgeColor: '#166534',
+          icon: <DoodleCheck size={11} color="#166534" />,
         };
       case 'INVITATION_REJECTED':
       case 'INVITATION_WITHDRAWN':
         return {
           label: 'DECLINED',
-          bgColor: '#FEE2E2',
-          borderColor: '#EF4444',
-          textColor: '#B91C1C',
-          icon: <DoodleCross size={12} color={COLORS.coral} />,
+          actionText: 'View details',
+          badgeBg: '#FEE2E2',
+          badgeColor: '#991B1B',
+          icon: <DoodleCross size={11} color="#991B1B" />,
         };
       case 'MATCH':
       case 'MATCH_CREATED':
         return {
-          label: 'MATCH',
-          bgColor: COLORS.pillYellow,
-          borderColor: COLORS.yellow,
-          textColor: '#854D0E',
-          icon: <DoodleStar size={12} color={COLORS.ink} />,
+          label: 'MUTUAL MATCH',
+          actionText: 'Start conversation',
+          badgeBg: '#FEF9C3',
+          badgeColor: '#854D0E',
+          icon: <DoodleStar size={11} color="#854D0E" />,
         };
       case 'MESSAGE':
       case 'NEW_MESSAGE':
         return {
-          label: 'CHAT',
-          bgColor: COLORS.pillBlue,
-          borderColor: COLORS.cyan,
-          textColor: '#0284C7',
-          icon: <DoodleCode symbol="//" bgColor={COLORS.cyan} color={COLORS.ink} style={styles.miniCode} />,
+          label: 'MESSAGE',
+          actionText: 'Open conversation',
+          badgeBg: '#E0F2FE',
+          badgeColor: '#0369A1',
+          icon: <DoodleCode symbol="//" bgColor="#BAE6FD" color="#0369A1" style={{ paddingHorizontal: 2 }} />,
         };
       default:
         return {
           label: 'ALERT',
-          bgColor: COLORS.creamDark,
-          borderColor: COLORS.borderBlack,
-          textColor: COLORS.ink,
-          icon: <DoodleCode symbol="i" bgColor={COLORS.white} color={COLORS.ink} style={styles.miniCode} />,
+          actionText: 'View details',
+          badgeBg: '#F3F4F6',
+          badgeColor: '#374151',
+          icon: <DoodleStar size={11} color="#374151" />,
         };
     }
   };
 
   const meta = getTypeMeta();
 
+  // Determine if notification has an actionable navigation destination
+  const hasDestination =
+    Boolean(
+      type &&
+        [
+          'INVITATION_RECEIVED',
+          'INVITATION_ACCEPTED',
+          'INVITATION_REJECTED',
+          'INVITATION_WITHDRAWN',
+          'INVITATION',
+          'MATCH',
+          'MATCH_CREATED',
+          'MESSAGE',
+          'NEW_MESSAGE',
+        ].includes(type.toUpperCase())
+    ) || Boolean(notification.matchId || notification.projectId);
+
   return (
     <TouchableOpacity
-      activeOpacity={0.82}
+      activeOpacity={0.88}
       onPress={() => onPress && onPress(notification)}
       style={[
         styles.card,
-        read ? styles.cardRead : styles.cardUnread,
-        read ? BRUTAL_SHADOWS.xs : BRUTAL_SHADOWS.sm,
+        !isRead && styles.cardUnread,
       ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${message}`}
     >
-      {/* Unread side accent bar */}
-      {!read && <View style={[styles.unreadSideStripe, { backgroundColor: meta.borderColor }]} />}
+      {/* Top Header Row: Category Badge + Project Tag + Time */}
+      <View style={styles.topRow}>
+        <View style={styles.leftBadges}>
+          <View style={[styles.typeBadge, { backgroundColor: meta.badgeBg }]}>
+            {meta.icon}
+            <Text style={[styles.typeBadgeText, { color: meta.badgeColor }]}>{meta.label}</Text>
+          </View>
 
-      <View style={styles.cardInner}>
-        {/* Top Header Row */}
-        <View style={styles.topRow}>
-          <View style={styles.typeBadgeRow}>
-            <View style={[styles.typeBadge, { backgroundColor: meta.bgColor, borderColor: meta.borderColor }]}>
-              {meta.icon}
-              <Text style={[styles.typeBadgeText, { color: meta.textColor }]}>{meta.label}</Text>
+          {project?.title ? (
+            <View style={styles.projectPill}>
+              <Text style={styles.projectPillText} numberOfLines={1}>
+                {project.title}
+              </Text>
             </View>
-
-            {project?.title ? (
-              <View style={styles.projectTagPill}>
-                <Text style={styles.projectTagText} numberOfLines={1}>
-                  // {project.title}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.timeWrap}>
-            {!read && (
-              <View style={styles.newPillBadge}>
-                <Text style={styles.newPillText}>NEW</Text>
-              </View>
-            )}
-            <Text style={[styles.timeText, !read && styles.timeTextUnread]}>{time || 'Just now'}</Text>
-          </View>
-        </View>
-
-        {/* Content Body */}
-        <View style={styles.bodyRow}>
-          {/* Avatar if actor exists */}
-          {actor ? (
-            <Image
-              source={{ uri: resolveProfileAvatar(actor.avatar, actor.name || 'Dev', 'voxel-bot') }}
-              style={styles.actorAvatar}
-            />
           ) : null}
-
-          <View style={styles.textCol}>
-            <Text style={[styles.titleText, !read && styles.titleTextUnread]} numberOfLines={1}>
-              {title}
-            </Text>
-            <Text style={[styles.messageText, !read && styles.messageTextUnread]}>
-              {message}
-            </Text>
-          </View>
         </View>
 
-        {/* Footer Action Hint */}
-        <View style={styles.footerRow}>
-          <View style={styles.footerAction}>
-            <Text style={styles.actionPromptText}>VIEW DETAILS</Text>
-            <DoodleArrow direction="right" size={12} color={COLORS.ink} />
-          </View>
+        <View style={styles.timeWrap}>
+          {!isRead && <View style={styles.unreadDot} />}
+          <Text style={[styles.timeText, !isRead && styles.timeTextUnread]}>
+            {time || 'Just now'}
+          </Text>
         </View>
       </View>
+
+      {/* Main Content Row: Actor Avatar + Title & Description */}
+      <View style={styles.bodyRow}>
+        {actor ? (
+          <Image
+            source={{ uri: resolveProfileAvatar(actor.avatar, actor.name || 'Dev', 'voxel-bot') }}
+            style={styles.actorAvatar}
+          />
+        ) : (
+          <View style={styles.avatarPlaceholder}>
+            <DoodleCode symbol="DD" bgColor="#F3F4F6" color="#4B5563" />
+          </View>
+        )}
+
+        <View style={styles.textColumn}>
+          <Text style={[styles.titleText, !isRead && styles.titleTextUnread]} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text style={[styles.messageText, !isRead && styles.messageTextUnread]}>
+            {message}
+          </Text>
+        </View>
+      </View>
+
+      {/* Bottom Action Link (Only rendered when a valid destination exists; non-nested view) */}
+      {hasDestination && (
+        <View style={styles.footerRow}>
+          <View style={styles.actionBtn}>
+            <Text style={styles.actionBtnText}>{meta.actionText}</Text>
+            <DoodleArrow direction="right" size={10} color="#2563EB" />
+          </View>
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
@@ -147,39 +164,43 @@ export default function NotificationCard({ notification, onPress }) {
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    borderRadius: BORDER_RADIUS.lg,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.07)',
+    padding: 14,
     marginBottom: 10,
-    overflow: 'hidden',
-    position: 'relative',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 6,
+      },
+    }),
   },
   cardUnread: {
-    backgroundColor: COLORS.white,
-    borderColor: COLORS.borderBlack,
-  },
-  cardRead: {
-    backgroundColor: '#FDFBF7',
-    borderColor: 'rgba(24, 24, 27, 0.45)',
-  },
-  unreadSideStripe: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 5,
-    zIndex: 2,
-  },
-  cardInner: {
-    padding: 12,
+    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(245, 183, 49, 0.45)',
+    borderLeftWidth: 3.5,
+    borderLeftColor: '#F5B731',
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  typeBadgeRow: {
+  leftBadges: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -190,126 +211,107 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderWidth: 1.5,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
     borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
   },
   typeBadgeText: {
     fontSize: 9.5,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
-  miniCode: {
-    paddingHorizontal: 3,
-    paddingVertical: 0,
-    borderRadius: 3,
-    borderWidth: 1,
-  },
-  projectTagPill: {
-    backgroundColor: COLORS.creamDark,
-    borderRadius: 4,
+  projectPill: {
+    backgroundColor: '#F3F4F6',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    maxWidth: 140,
+    borderRadius: 4,
+    maxWidth: 130,
   },
-  projectTagText: {
+  projectPillText: {
     fontSize: 9.5,
-    fontWeight: '800',
-    color: COLORS.ink,
-    fontFamily: FONTS.mono,
+    fontWeight: '700',
+    color: '#4B5563',
   },
   timeWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
-  newPillBadge: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBlack,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  newPillText: {
-    fontSize: 8.5,
-    fontWeight: '900',
-    color: COLORS.borderBlack,
-    letterSpacing: 0.4,
+  unreadDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#F59E0B',
   },
   timeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#9CA3AF',
   },
   timeTextUnread: {
-    color: COLORS.ink,
-    fontWeight: '800',
+    color: '#6B7280',
+    fontWeight: '700',
   },
   bodyRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: 12,
   },
   actorAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.8,
-    borderColor: COLORS.borderBlack,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#F3F4F6',
   },
-  avatarFallback: {
-    backgroundColor: COLORS.yellow,
+  avatarPlaceholder: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#F3F4F6',
   },
-  avatarFallbackText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: COLORS.borderBlack,
-  },
-  textCol: {
+  textColumn: {
     flex: 1,
   },
   titleText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.ink,
-    marginBottom: 2,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 3,
   },
   titleTextUnread: {
-    fontWeight: '900',
-    color: COLORS.borderBlack,
+    fontWeight: '800',
+    color: '#111827',
   },
   messageText: {
-    fontSize: 11.5,
-    color: COLORS.textSecondary,
-    lineHeight: 16,
-    fontWeight: '500',
+    fontSize: 12,
+    color: '#6B7280',
+    lineHeight: 17,
   },
   messageTextUnread: {
-    color: COLORS.ink,
-    fontWeight: '600',
+    color: '#374151',
   },
   footerRow: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.04)',
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    alignItems: 'center',
-    marginTop: 6,
-    paddingTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(24, 24, 27, 0.08)',
   },
-  footerAction: {
+  actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    paddingVertical: 2,
   },
-  actionPromptText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: COLORS.borderBlack,
-    letterSpacing: 0.4,
+  actionBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#2563EB',
+    letterSpacing: 0.2,
   },
 });
+
+export default React.memo(NotificationCard);

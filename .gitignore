@@ -1,58 +1,95 @@
-# Node modules & dependencies
+# ==========================================
+# DevDate — Master Repository .gitignore
+# ==========================================
+
+# ── 1. Node.js & Package Managers ──
 node_modules/
-backend/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 yarn.lock
 pnpm-lock.yaml
 bun.lockb
+.pnpm-store/
 
-# Expo
+# ── 2. Expo, Metro & React Native ──
 .expo/
+.expo-shared/
 dist/
 web-build/
+coverage/
+.metro-health-check*
+*.metro.*
+.cache/
+.eslintcache
 
-# Native builds & caches
-/app/android/
-/app/ios/
+# ── 3. Build Outputs & Native Artifacts ──
+*.apk
+*.aab
+*.ipa
+*.app
+*.dSYM/
 *.orig.*
 *.jks
 *.p8
 *.p12
 *.key
+*.keystore
 *.mobileprovision
+*.cer
+*.der
 
-# Metro / Temporary Bundles
-.metro-health-check*
+# Generated native prebuild directories (managed Expo workflow)
+/app/android/
+/app/ios/
 
-# Environment & credentials
+# ── 4. Environment & Secrets ──
 .env
-.env*.local
+.env.*
 *.env
 backend/.env
+app/.env
+!.env.example
+!.env.*.example
+!app/.env.example
+!backend/.env.example
 
-# OS Files
+# ── 5. Operating System ──
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
+[Dd]esktop.ini
 
-# IDE & Editors
-.vscode/
+# ── 6. IDEs & Editors ──
 .idea/
 *.swp
 *.swo
+*~
+*.sublime-project
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
 
-# Logs & debugging
+# ── 7. Development Leftovers & System Logs ──
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 .system_generated/
-
-# Local backup & scratch files
 /assets/
-!app/assets/
-!app/assets/**
 Files/
 memory/
-BACKUP_CURRENT_STRUCTURE.txt
 MEMORY.md
 requirements.txt
+BACKUP_CURRENT_STRUCTURE.txt
 verification-check.txt
+
+# ── 8. Explicit Whitelists & Preservations ──
+!app/assets/
+!app/assets/**
+!backend/

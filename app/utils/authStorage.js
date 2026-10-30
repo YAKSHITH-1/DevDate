@@ -1,5 +1,7 @@
 export const ACCESS_TOKEN_KEY = 'devdate_access_token';
 export const REFRESH_TOKEN_KEY = 'devdate_refresh_token';
+export const SETTINGS_PUSH_KEY = 'devdate_pref_push';
+export const SETTINGS_SOUND_KEY = 'devdate_pref_sound';
 
 // In-memory fallback for environments without SecureStore or localStorage
 const memoryStore = {
@@ -183,10 +185,58 @@ export async function clearAuthTokens() {
   }
 }
 
+/**
+ * Persists a key-value setting locally.
+ */
+export async function saveSettingItem(key, value) {
+  try {
+    const isSecure = await canUseSecureStore();
+    const secureStore = isSecure ? await getSecureStore() : null;
+    const webStorage = getWebStorage();
+    const strVal = String(value);
+
+    if (isSecure && secureStore) {
+      await secureStore.setItemAsync(key, strVal);
+    } else if (webStorage) {
+      webStorage.setItem(key, strVal);
+    } else {
+      memoryStore[key] = strVal;
+    }
+    return { success: true };
+  } catch {
+    return { success: false };
+  }
+}
+
+/**
+ * Retrieves a key-value setting from local storage.
+ */
+export async function getSettingItem(key) {
+  try {
+    const isSecure = await canUseSecureStore();
+    const secureStore = isSecure ? await getSecureStore() : null;
+    const webStorage = getWebStorage();
+
+    if (isSecure && secureStore) {
+      return await secureStore.getItemAsync(key);
+    } else if (webStorage) {
+      return webStorage.getItem(key);
+    } else {
+      return memoryStore[key] ?? null;
+    }
+  } catch {
+    return null;
+  }
+}
+
 export default {
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
+  SETTINGS_PUSH_KEY,
+  SETTINGS_SOUND_KEY,
   saveAuthTokens,
   getAuthTokens,
   clearAuthTokens,
+  saveSettingItem,
+  getSettingItem,
 };

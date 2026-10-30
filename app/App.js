@@ -1,5 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar, Animated, Platform, ImageBackground, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from './context/AppContext';
 import { COLORS, SHELL, BRUTAL_SHADOWS, BORDERS } from './styles/theme';
@@ -8,6 +14,8 @@ import { DoodleCode, DoodleStar, DoodleSparkle } from './components/DoodleElemen
 import BottomNav from './components/BottomNav';
 import ComicHalftoneBackground from './components/ComicHalftoneBackground';
 import VideoSplashScreen from './components/VideoSplashScreen';
+import ToastBanner from './components/ToastBanner';
+import OfflineBanner from './components/OfflineBanner';
 import { Asset } from 'expo-asset';
 
 // Code-split screens loaded on-demand via React.lazy & dynamic import()
@@ -67,8 +75,15 @@ function MainNavigator() {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState(isAuthenticated ? 'discover' : 'landing');
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(0)).current;
+
+  // Reanimated 3 UI-thread Screen & Tab Transition
+  const screenOpacity = useSharedValue(1);
+  const screenTranslateY = useSharedValue(0);
+
+  const screenAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: screenOpacity.value,
+    transform: [{ translateY: screenTranslateY.value }],
+  }));
 
   // Sync auth state once session restoration completes
   useEffect(() => {
@@ -81,23 +96,12 @@ function MainNavigator() {
     }
   }, [isAuthenticated, authLoading]);
 
-  // Smooth transition on tab switch
+  // Gentle, non-blocking UI-thread fade & settle on tab switch
   useEffect(() => {
-    fadeAnim.setValue(0.7);
-    slideAnim.setValue(6);
-
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 150,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 150,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-    ]).start();
+    screenOpacity.value = 0.86;
+    screenTranslateY.value = 4;
+    screenOpacity.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) });
+    screenTranslateY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
   }, [activeTab]);
 
   const handleOpenChat = (targetId) => {
@@ -144,6 +148,7 @@ function MainNavigator() {
         return (
           <MatchesScreen
             onOpenChat={handleOpenChat}
+            onNavigateToDiscover={() => setActiveTab('discover')}
             onNavigateToSettings={() => {
               setSelectedDeveloperForProfile(null);
               setActiveTab('profile');
@@ -158,6 +163,7 @@ function MainNavigator() {
         return (
           <ChatsScreen
             onBackToMatches={() => setActiveTab('matches')}
+            onNavigateToDiscover={() => setActiveTab('discover')}
           />
         );
       case 'profile':
@@ -188,7 +194,7 @@ function MainNavigator() {
 
   if (authLoading) {
     return (
-      <SafeAreaProvider>
+      <>
         <StatusBar barStyle="dark-content" backgroundColor={SHELL.loadingBg} />
         <View style={styles.loadingContainer}>
           {/* Doodle accents around loader */}
@@ -206,36 +212,40 @@ function MainNavigator() {
           </View>
           <ActivityIndicator size="small" color={SHELL.loadingAccent} style={{ marginTop: 12 }} />
         </View>
-      </SafeAreaProvider>
+      </>
     );
   }
 
   const isLanding = activeTab === 'landing';
+  const isChatThreadOpen = activeTab === 'chats' && Boolean(activeChatId);
 
   return (
-    <SafeAreaProvider>
+    <>
       <StatusBar
         barStyle={isLanding ? 'light-content' : 'dark-content'}
-        backgroundColor={isLanding ? 'transparent' : '#FAF6EB'}
+        backgroundColor={isLanding ? 'transparent' : COLORS.canvas}
         translucent={true}
       />
       <SafeAreaView
         style={[
           styles.safeArea,
-          { backgroundColor: isLanding ? 'transparent' : '#FAF6EB' },
+          { backgroundColor: isLanding ? 'transparent' : COLORS.canvas },
         ]}
         edges={isLanding ? [] : ['top', 'left', 'right']}
       >
         <View style={styles.container}>
           <ComicHalftoneBackground />
+
+          {/* Realtime Offline / Reconnecting Banner (Stage 8) */}
+          <OfflineBanner />
+
+          {/* Unified Global Toast System (Stage 8) */}
+          <ToastBanner />
           {/* Main Screen Body */}
           <Animated.View
             style={[
               styles.screenWrapper,
-              {
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
-              },
+              screenAnimatedStyle,
             ]}
           >
             <React.Suspense fallback={<ScreenFallback />}>
@@ -258,7 +268,7 @@ function MainNavigator() {
           )}
         </View>
       </SafeAreaView>
-    </SafeAreaProvider>
+    </>
   );
 }
 
@@ -266,28 +276,30 @@ export default function App() {
   const [splashFinished, setSplashFinished] = useState(false);
 
   return (
-    <AppProvider>
-      <View style={styles.rootAppContainer}>
+    <SafeAreaProvider>
+      <AppProvider>
+        <View style={styles.rootAppContainer}>
         <MainNavigator />
         {!splashFinished && (
           <VideoSplashScreen onFinish={() => setSplashFinished(true)} />
         )}
       </View>
-    </AppProvider>
+      </AppProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   rootAppContainer: {
     flex: 1,
-    backgroundColor: '#FAF6EB',
+    backgroundColor: COLORS.canvas,
   },
   safeArea: {
     flex: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: '#FAF6EB',
+    backgroundColor: COLORS.canvas,
   },
   screenWrapper: {
     flex: 1,

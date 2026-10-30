@@ -1,44 +1,177 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, BORDERS, BRUTAL_SHADOWS, SHELL } from '../styles/theme';
-import { DoodleUser, DoodleFolder, DoodleStar, DoodleUnderline } from './DoodleElements';
+import { SHELL } from '../styles/theme';
+
+// Pure React Native Outlined Vector Icons for Bottom Navigation
+function NavCompassIcon({ size = 20, color = '#92400E' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 1.8,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {/* Compass Needle */}
+        <View
+          style={{
+            width: size * 0.44,
+            height: size * 0.44,
+            backgroundColor: color,
+            transform: [{ rotate: '45deg' }],
+            borderRadius: 1.5,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function NavHeartIcon({ size = 20, color = '#6B7280' }) {
+  const d = size * 0.52;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size, height: size * 0.9, position: 'relative' }}>
+        <View
+          style={{
+            position: 'absolute',
+            width: d,
+            height: d,
+            borderRadius: d / 2,
+            borderWidth: 1.8,
+            borderColor: color,
+            top: 1,
+            left: 1,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            width: d,
+            height: d,
+            borderRadius: d / 2,
+            borderWidth: 1.8,
+            borderColor: color,
+            top: 1,
+            right: 1,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 2.5,
+            left: (size - d) / 2,
+            width: d,
+            height: d,
+            borderBottomWidth: 1.8,
+            borderRightWidth: 1.8,
+            borderColor: color,
+            transform: [{ rotate: '45deg' }],
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function NavProjectsIcon({ size = 20, color = '#6B7280' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Primary Person */}
+      <View
+        style={{
+          width: size * 0.36,
+          height: size * 0.36,
+          borderRadius: size * 0.18,
+          borderWidth: 1.6,
+          borderColor: color,
+          marginBottom: 1,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.65,
+          height: size * 0.35,
+          borderTopLeftRadius: size * 0.3,
+          borderTopRightRadius: size * 0.3,
+          borderWidth: 1.6,
+          borderColor: color,
+        }}
+      />
+      {/* Secondary mini person offset */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 1,
+          right: 0,
+          width: size * 0.28,
+          height: size * 0.28,
+          borderRadius: size * 0.14,
+          borderWidth: 1.4,
+          borderColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function NavProfileIcon({ size = 20, color = '#6B7280' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.44,
+          height: size * 0.44,
+          borderRadius: size * 0.22,
+          borderWidth: 1.8,
+          borderColor: color,
+          marginBottom: 2,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.76,
+          height: size * 0.36,
+          borderTopLeftRadius: size * 0.35,
+          borderTopRightRadius: size * 0.35,
+          borderWidth: 1.8,
+          borderColor: color,
+        }}
+      />
+    </View>
+  );
+}
 
 export default function BottomNav({ activeTab, onTabChange, matchesCount = 0 }) {
   const insets = useSafeAreaInsets();
+
   const tabs = [
     {
       id: 'discover',
       label: 'Discover',
-      image: require('../assets/icons8-discover-100.png'),
+      renderIcon: (active) => <NavCompassIcon size={19} color={active ? '#92400E' : '#6B7280'} />,
     },
     {
       id: 'matches',
       label: 'Matches',
-      image: require('../assets/match.png'),
+      renderIcon: (active) => <NavHeartIcon size={19} color={active ? '#92400E' : '#6B7280'} />,
       badge: matchesCount,
     },
     {
       id: 'projects',
       label: 'Projects',
-      renderCustomIcon: (isActive) => (
-        <DoodleFolder
-          size={22}
-          color={isActive ? COLORS.ink : SHELL.navInactiveColor}
-          fillColor={isActive ? SHELL.navActiveBg : COLORS.white}
-        />
-      ),
+      renderIcon: (active) => <NavProjectsIcon size={19} color={active ? '#92400E' : '#6B7280'} />,
     },
     {
       id: 'profile',
       label: 'Profile',
-      renderCustomIcon: (isActive) => (
-        <DoodleUser
-          size={22}
-          color={isActive ? COLORS.ink : SHELL.navInactiveColor}
-          fillColor={isActive ? SHELL.navActiveBg : COLORS.white}
-        />
-      ),
+      renderIcon: (active) => <NavProfileIcon size={19} color={active ? '#92400E' : '#6B7280'} />,
     },
   ];
 
@@ -47,13 +180,13 @@ export default function BottomNav({ activeTab, onTabChange, matchesCount = 0 }) 
       style={[
         styles.navContainer,
         {
-          paddingBottom: insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 6),
           height: SHELL.navHeight + insets.bottom,
         },
       ]}
     >
-      {/* Decorative top border accent — doodle-style uneven line */}
-      <View style={styles.topBorderAccent} />
+      {/* Clean top divider line */}
+      <View style={styles.topDivider} />
 
       <View style={styles.tabRow}>
         {tabs.map((tab) => {
@@ -64,42 +197,19 @@ export default function BottomNav({ activeTab, onTabChange, matchesCount = 0 }) 
               key={tab.id}
               activeOpacity={0.7}
               onPress={() => onTabChange(tab.id)}
-              style={styles.tabItem}
+              style={styles.tabTouch}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={tab.label}
             >
-              {/* Active background pill */}
-              {isActive && <View style={styles.activePill} />}
+              <View style={[styles.tabContentWrap, isActive && styles.tabContentActive]}>
+                <View style={styles.iconWrap}>
+                  {tab.renderIcon(isActive)}
 
-              <View style={styles.iconLabelWrap}>
-                <View style={styles.iconContainer}>
-                  {tab.renderCustomIcon ? (
-                    <View style={styles.customIconWrap}>
-                      {tab.renderCustomIcon(isActive)}
-                    </View>
-                  ) : tab.image ? (
-                    <Image
-                      source={tab.image}
-                      style={[
-                        styles.tabImg,
-                        isActive ? styles.tabImgActive : styles.tabImgInactive,
-                      ]}
-                      resizeMode="contain"
-                    />
-                  ) : null}
-
-                  {/* Badge sticker */}
+                  {/* Badge sticker for matches */}
                   {tab.badge !== undefined && tab.badge > 0 && (
-                    <View style={styles.badgeSticker}>
+                    <View style={styles.badgeIndicator}>
                       <Text style={styles.badgeText}>{tab.badge}</Text>
-                    </View>
-                  )}
-
-                  {/* Sparkle accent on active tab */}
-                  {isActive && (
-                    <View style={styles.sparkleAccent}>
-                      <DoodleStar size={8} color={COLORS.coral} />
                     </View>
                   )}
                 </View>
@@ -107,22 +217,11 @@ export default function BottomNav({ activeTab, onTabChange, matchesCount = 0 }) 
                 <Text
                   style={[
                     styles.tabLabel,
-                    isActive && styles.tabLabelActive,
+                    isActive ? styles.tabLabelActive : styles.tabLabelInactive,
                   ]}
                 >
                   {tab.label}
                 </Text>
-
-                {/* Doodle underline on active tab */}
-                {isActive && (
-                  <View style={styles.underlineWrap}>
-                    <DoodleUnderline
-                      width={26}
-                      height={3}
-                      color={COLORS.yellow}
-                    />
-                  </View>
-                )}
               </View>
             </TouchableOpacity>
           );
@@ -134,117 +233,75 @@ export default function BottomNav({ activeTab, onTabChange, matchesCount = 0 }) 
 
 const styles = StyleSheet.create({
   navContainer: {
-    backgroundColor: COLORS.creamBg,
+    backgroundColor: '#FFFDF1',
     height: SHELL.navHeight,
   },
-  topBorderAccent: {
-    height: BORDERS.regular,
-    backgroundColor: COLORS.borderBlack,
-    // Slightly uneven to feel hand-drawn
-    marginHorizontal: -1,
-    borderRadius: 1,
+  topDivider: {
+    height: 1,
+    backgroundColor: 'rgba(24, 24, 27, 0.08)',
+    width: '100%',
   },
   tabRow: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingBottom: 4,
+    paddingHorizontal: 8,
   },
-  tabItem: {
+  tabTouch: {
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
-    position: 'relative',
-    paddingTop: 6,
+    paddingVertical: 2,
   },
-  activePill: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    right: 4,
-    bottom: 2,
-    backgroundColor: COLORS.yellowHighlight,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBlack,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 9,
-    borderBottomRightRadius: 14,
-    ...BRUTAL_SHADOWS.xs,
-  },
-  iconLabelWrap: {
+  tabContentWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1,
+    width: 80,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'transparent',
+    overflow: 'hidden',
   },
-  iconContainer: {
+  tabContentActive: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 25,
+    overflow: 'hidden',
+  },
+  iconWrap: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  customIconWrap: {
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: 1,
-  },
-  tabImg: {
-    width: 24,
-    height: 24,
-    marginBottom: 1,
-  },
-  tabImgActive: {
-    opacity: 1,
-    transform: [{ scale: 1.08 }],
-  },
-  tabImgInactive: {
-    opacity: 0.45,
   },
   tabLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: SHELL.navInactiveColor,
-    letterSpacing: 0.3,
+    fontSize: 10.5,
+    letterSpacing: 0.2,
     marginTop: 1,
   },
   tabLabelActive: {
-    fontWeight: '800',
-    color: SHELL.navActiveColor,
-    letterSpacing: 0.4,
+    fontWeight: '700',
+    color: '#92400E',
   },
-  underlineWrap: {
-    marginTop: 1,
-    alignItems: 'center',
+  tabLabelInactive: {
+    fontWeight: '500',
+    color: '#6B7280',
   },
-  badgeSticker: {
+  badgeIndicator: {
     position: 'absolute',
-    top: -5,
-    right: -10,
-    backgroundColor: COLORS.coral,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBlack,
-    borderTopLeftRadius: 7,
-    borderTopRightRadius: 9,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 6,
-    paddingHorizontal: 4,
-    minWidth: 16,
-    height: 16,
+    top: -4,
+    right: -8,
+    backgroundColor: '#EF4444',
+    borderRadius: 8,
+    minWidth: 15,
+    height: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    ...BRUTAL_SHADOWS.xs,
+    paddingHorizontal: 3,
   },
   badgeText: {
     fontSize: 8,
     fontWeight: '900',
-    color: COLORS.white,
-    letterSpacing: 0.3,
-  },
-  sparkleAccent: {
-    position: 'absolute',
-    top: -4,
-    right: -12,
+    color: '#FFFFFF',
   },
 });
-

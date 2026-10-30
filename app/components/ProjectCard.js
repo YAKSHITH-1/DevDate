@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { COLORS, BORDER_RADIUS, BORDERS, BRUTAL_SHADOWS } from '../styles/theme';
-import { DoodleStar, DoodleSparkle, DoodleUnderline, DoodleCode, DoodleArrow } from './DoodleElements';
-import { getSkillLabels, ALL_SKILLS } from '../data/skillsDatabase';
+import { View, Text, StyleSheet, Image } from 'react-native';
+import {
+  COLORS,
+  BORDER_RADIUS,
+  BRUTAL_SHADOWS,
+  FONTS,
+  SPACING,
+} from '../styles/theme';
+import {
+  DoodleStar,
+  DoodleCode,
+  DoodleArrow,
+} from './DoodleElements';
+import SkillTag from './SkillTag';
+import BrutalButton from './BrutalButton';
+import { getSkillLabels } from '../data/skillsDatabase';
 
-// Pop Art pastel colors for skill chips — unified with Chunk 3
-const SKILL_COLORS = [
-  { bg: COLORS.pillBlue, border: COLORS.pillBlueBorder },
-  { bg: COLORS.pillYellow, border: COLORS.pillYellowBorder },
-  { bg: COLORS.pillGreen, border: COLORS.pillGreenBorder },
-  { bg: COLORS.purplePastel, border: COLORS.purple },
-  { bg: COLORS.pillCoral, border: COLORS.pillCoralBorder },
-  { bg: COLORS.orangePastel, border: COLORS.orange },
-];
+const SKILL_THEMES = ['blue', 'green', 'yellow', 'coral', 'purple', 'orange'];
 
 function getStatusInfo(status, currentMembers = 0, maxMembers = 0) {
   if (status === 'CLOSED') {
@@ -30,7 +34,12 @@ function getStatusInfo(status, currentMembers = 0, maxMembers = 0) {
   return { bg: '#DCFCE7', color: '#166534', label: status?.toUpperCase() || 'RECRUITING' };
 }
 
-export default function ProjectCard({
+/**
+ * ProjectCard — High-Fidelity Neo-Brutalist Project Card
+ * Conforms to devd/assets/Redesigned-UI/Main-screens/DevDate - Projects@2x.png.
+ * ZERO Unicode emojis.
+ */
+function ProjectCard({
   project,
   isActiveForDiscovery = false,
   isOwner = false,
@@ -66,7 +75,7 @@ export default function ProjectCard({
 
   return (
     <View style={[styles.cardContainer, BRUTAL_SHADOWS.card]}>
-      {/* 1. TOP BAR: THUMBNAIL / ICON + TITLE + STATUS BADGE */}
+      {/* 1. TOP HEADER: THUMBNAIL/ICON + TITLE + STATUS BADGE */}
       <View style={styles.headerRow}>
         <View style={styles.titleGroup}>
           {hasImage ? (
@@ -79,32 +88,26 @@ export default function ProjectCard({
               />
             </View>
           ) : (
-            <DoodleCode
-              symbol={project.icon || '</>'}
-              bgColor={COLORS.yellowHighlight}
-              color={COLORS.ink}
-              style={styles.iconBadge}
-            />
+            <View style={styles.iconWrapper}>
+              <DoodleCode
+                symbol={project.icon || '</>'}
+                bgColor={COLORS.yellowHighlight}
+                color={COLORS.ink}
+                style={styles.iconBadge}
+              />
+            </View>
           )}
 
           <View style={styles.titleTexts}>
-            <View style={styles.titleRow}>
-              <Text style={styles.projectTitle} numberOfLines={1}>
-                {project.title}
-              </Text>
-            </View>
-            <Text style={styles.projectCategory}>{project.category || 'Development'}</Text>
+            <Text style={styles.projectTitle} numberOfLines={1}>
+              {project.title}
+            </Text>
+            <Text style={styles.projectCategory}>{project.category || 'DEVELOPMENT'}</Text>
           </View>
         </View>
 
         {/* Status Badge */}
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: statusInfo.bg },
-            BRUTAL_SHADOWS.xs,
-          ]}
-        >
+        <View style={[styles.statusBadge, { backgroundColor: statusInfo.bg }, BRUTAL_SHADOWS.xs]}>
           <Text style={[styles.statusBadgeText, { color: statusInfo.color }]}>
             {statusInfo.label}
           </Text>
@@ -115,51 +118,43 @@ export default function ProjectCard({
       {isActiveForDiscovery && !isClosed && (
         <View style={[styles.activeDiscoveryPill, BRUTAL_SHADOWS.xs]}>
           <DoodleStar size={12} color={COLORS.ink} style={{ marginRight: 6 }} />
-          <Text style={styles.activeDiscoveryText}>ACTIVE FOR DISCOVERY</Text>
+          <Text style={styles.activeDiscoveryText}>ACTIVE DISCOVERY PROJECT</Text>
         </View>
       )}
 
       {/* 3. PROJECT DESCRIPTION */}
       <Text style={styles.projectDescription} numberOfLines={2}>
-        {project.description}
+        {project.description || 'Collaborative developer venture looking for motivated teammates.'}
       </Text>
 
-      {/* 4. REQUIRED SKILLS CHIPS */}
+      {/* 4. REQUIRED SKILLS TAGS */}
       {shownSkills.length > 0 && (
         <View style={styles.skillsSection}>
           <View style={styles.skillsRow}>
-            {shownSkills.map((skill, index) => {
-              const colorTheme = SKILL_COLORS[index % SKILL_COLORS.length];
-              return (
-                <View
-                  key={index}
-                  style={[
-                    styles.skillChip,
-                    {
-                      backgroundColor: colorTheme.bg,
-                      borderColor: COLORS.ink,
-                    },
-                  ]}
-                >
-                  <Text style={styles.skillChipText}>{skill}</Text>
-                </View>
-              );
-            })}
+            {shownSkills.map((skill, index) => (
+              <SkillTag
+                key={`${skill}-${index}`}
+                label={skill}
+                theme={SKILL_THEMES[index % SKILL_THEMES.length]}
+                size="sm"
+                shape="pill"
+              />
+            ))}
             {extraCount > 0 && (
-              <View style={styles.skillChipMore}>
-                <Text style={styles.skillChipMoreText}>+{extraCount}</Text>
+              <View style={styles.skillExtraBadge}>
+                <Text style={styles.skillExtraText}>+{extraCount}</Text>
               </View>
             )}
           </View>
         </View>
       )}
 
-      {/* 5. TEAM SIZE PROGRESS BAR */}
+      {/* 5. TEAM SIZE CAPACITY PROGRESS BAR */}
       <View style={styles.teamProgressSection}>
         <View style={styles.teamProgressHeader}>
           <Text style={styles.teamProgressLabel}>TEAM CAPACITY</Text>
           <Text style={styles.teamProgressValue}>
-            {currentMembers}/{maxMembers} Members
+            {currentMembers}/{maxMembers} MEMBERS
           </Text>
         </View>
         <View style={styles.progressBarTrack}>
@@ -167,7 +162,7 @@ export default function ProjectCard({
             style={[
               styles.progressBarFill,
               {
-                width: `${Math.min(100, (currentMembers / maxMembers) * 100)}%`,
+                width: `${Math.min(100, Math.max(8, (currentMembers / maxMembers) * 100))}%`,
                 backgroundColor: isClosed
                   ? COLORS.borderMuted
                   : currentMembers >= maxMembers
@@ -183,7 +178,7 @@ export default function ProjectCard({
       {project.wantedRoles && project.wantedRoles.length > 0 && (
         <View style={styles.rolesSection}>
           <View style={styles.rolesHeaderRow}>
-            <DoodleArrow direction="right" size={12} color={COLORS.inkMuted} style={{ marginRight: 4 }} />
+            <DoodleArrow direction="right" size={12} color={COLORS.inkMuted} style={{ marginRight: 5 }} />
             <Text style={styles.rolesHeaderLabel}>LOOKING FOR:</Text>
           </View>
           <View style={styles.rolesRow}>
@@ -203,7 +198,7 @@ export default function ProjectCard({
         </View>
       )}
 
-      {/* 7. SQUAD MEMBERS PREVIEW (IF AVAILABLE) */}
+      {/* 7. SQUAD MEMBERS PREVIEW */}
       {project.members && project.members.length > 0 && (
         <View style={styles.membersSection}>
           <Text style={styles.membersSectionLabel}>SQUAD:</Text>
@@ -233,47 +228,46 @@ export default function ProjectCard({
         <View style={styles.ownerActionsWrapper}>
           <View style={styles.actionsRow}>
             {onView && (
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <BrutalButton
+                title="VIEW"
+                size="sm"
+                variant="secondary"
                 onPress={() => onView(project)}
-                style={[styles.actionBtn, styles.actionBtnView, BRUTAL_SHADOWS.xs]}
-              >
-                <Text style={styles.actionBtnViewText}>VIEW</Text>
-              </TouchableOpacity>
+                style={styles.actionBtnFlex}
+              />
             )}
 
             {onEdit && (
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <BrutalButton
+                title="EDIT"
+                size="sm"
+                variant="secondary"
                 onPress={() => onEdit(project)}
-                style={[styles.actionBtn, styles.actionBtnEdit, BRUTAL_SHADOWS.xs]}
-              >
-                <Text style={styles.actionBtnEditText}>EDIT</Text>
-              </TouchableOpacity>
+                style={styles.actionBtnFlex}
+              />
             )}
 
             {!isClosed && onFindMembers && (
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <BrutalButton
+                title="RECRUIT"
+                size="sm"
+                variant="primary"
                 onPress={() => onFindMembers(project)}
-                style={[styles.actionBtn, styles.actionBtnFind, BRUTAL_SHADOWS.xs]}
-                accessibilityLabel="Recruit developers for this project"
-              >
-                <Text style={styles.actionBtnFindText}>RECRUIT</Text>
-              </TouchableOpacity>
+                style={styles.actionBtnFlex}
+              />
             )}
           </View>
 
           <View style={[styles.actionsRow, { marginTop: 8 }]}>
             {!isClosed ? (
               onClose && (
-                <TouchableOpacity
-                  activeOpacity={0.8}
+                <BrutalButton
+                  title="CLOSE"
+                  size="sm"
+                  variant="destructive"
                   onPress={() => onClose(project.id)}
-                  style={[styles.actionBtn, styles.actionBtnClose, BRUTAL_SHADOWS.xs]}
-                >
-                  <Text style={styles.actionBtnCloseText}>CLOSE</Text>
-                </TouchableOpacity>
+                  style={styles.actionBtnFlex}
+                />
               )
             ) : (
               <View style={styles.actionBtnClosed}>
@@ -282,26 +276,26 @@ export default function ProjectCard({
             )}
 
             {onDelete && (
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <BrutalButton
+                title="DELETE"
+                size="sm"
+                variant="destructive"
                 onPress={() => onDelete(project.id)}
-                style={[styles.actionBtn, styles.actionBtnDelete, BRUTAL_SHADOWS.xs]}
-              >
-                <Text style={styles.actionBtnDeleteText}>DELETE</Text>
-              </TouchableOpacity>
+                style={styles.actionBtnFlex}
+              />
             )}
           </View>
         </View>
       ) : (
         <View style={styles.actionsRow}>
           {onView && (
-            <TouchableOpacity
-              activeOpacity={0.8}
+            <BrutalButton
+              title="VIEW PROJECT"
+              size="md"
+              variant="secondary"
+              fullWidth
               onPress={() => onView(project)}
-              style={[styles.actionBtn, styles.actionBtnView, styles.actionBtnViewFull, BRUTAL_SHADOWS.xs]}
-            >
-              <Text style={styles.actionBtnViewText}>VIEW PROJECT</Text>
-            </TouchableOpacity>
+            />
           )}
         </View>
       )}
@@ -313,37 +307,31 @@ const styles = StyleSheet.create({
   cardContainer: {
     width: '100%',
     backgroundColor: COLORS.white,
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 16,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 24,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: BORDER_RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 10,
-    gap: 8,
+    marginBottom: SPACING.sm,
+    gap: SPACING.xs,
   },
   titleGroup: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: SPACING.sm,
   },
   thumbWrapper: {
     width: 44,
     height: 44,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
+    borderRadius: BORDER_RADIUS.sm,
     overflow: 'hidden',
     backgroundColor: COLORS.creamDark,
   },
@@ -351,49 +339,47 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  iconBadge: {
+  iconWrapper: {
     width: 44,
     height: 44,
+    borderRadius: BORDER_RADIUS.sm,
+    borderWidth: 2,
+    borderColor: COLORS.ink,
+    overflow: 'hidden',
+    backgroundColor: COLORS.yellowHighlight,
+  },
+  iconBadge: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
-    borderWidth: 2,
   },
   titleTexts: {
     flex: 1,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   projectTitle: {
-    fontSize: 16,
+    fontSize: FONTS.md,
     fontWeight: '900',
     color: COLORS.ink,
-    letterSpacing: 0.3,
+    letterSpacing: -0.2,
   },
   projectCategory: {
-    fontSize: 11,
+    fontSize: FONTS.xs,
     fontWeight: '800',
     color: COLORS.textMuted,
     marginTop: 2,
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   statusBadge: {
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 12,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   statusBadgeText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
@@ -402,16 +388,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 12,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    marginBottom: 10,
+    marginBottom: SPACING.sm,
   },
   activeDiscoveryText: {
     fontSize: 9,
@@ -421,68 +404,49 @@ const styles = StyleSheet.create({
   },
 
   projectDescription: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: FONTS.sm,
+    fontWeight: '600',
     color: COLORS.textSecondary,
     lineHeight: 18,
-    marginBottom: 12,
+    marginBottom: SPACING.sm,
   },
 
   skillsSection: {
-    marginBottom: 12,
+    marginBottom: SPACING.sm,
   },
   skillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+    alignItems: 'center',
   },
-  skillChip: {
+  skillExtraBadge: {
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 7,
-    borderBottomRightRadius: 11,
+    borderColor: COLORS.ink,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  skillChipText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  skillChipMore: {
-    backgroundColor: COLORS.creamDark,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 7,
-    borderBottomRightRadius: 11,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  skillChipMoreText: {
+  skillExtraText: {
     fontSize: 10,
     fontWeight: '900',
     color: COLORS.inkMuted,
   },
 
   teamProgressSection: {
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
+    borderRadius: BORDER_RADIUS.sm,
     padding: 8,
-    marginBottom: 10,
+    marginBottom: SPACING.sm,
   },
   teamProgressHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 5,
   },
   teamProgressLabel: {
     fontSize: 10,
@@ -505,11 +469,11 @@ const styles = StyleSheet.create({
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 2,
   },
 
   rolesSection: {
-    marginBottom: 10,
+    marginBottom: SPACING.sm,
   },
   rolesHeaderRow: {
     flexDirection: 'row',
@@ -531,11 +495,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 10,
-    paddingHorizontal: 7,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 8,
     paddingVertical: 2,
   },
   roleBadgeText: {
@@ -544,11 +505,11 @@ const styles = StyleSheet.create({
     color: COLORS.ink,
   },
   roleBadgeMore: {
-    backgroundColor: COLORS.creamDark,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderRadius: 6,
-    paddingHorizontal: 6,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 7,
     paddingVertical: 2,
   },
   roleBadgeMoreText: {
@@ -560,7 +521,7 @@ const styles = StyleSheet.create({
   membersSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: SPACING.sm,
     gap: 8,
   },
   membersSectionLabel: {
@@ -579,7 +540,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    backgroundColor: COLORS.yellowHighlight,
+    backgroundColor: COLORS.btnYellow,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -600,7 +561,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    backgroundColor: COLORS.creamDark,
+    backgroundColor: COLORS.cardCream,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: -4,
@@ -611,72 +572,24 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
 
+  ownerActionsWrapper: {
+    marginTop: 2,
+  },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginTop: 4,
   },
-  actionBtn: {
+  actionBtnFlex: {
     flex: 1,
-    height: 38,
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionBtnView: {
-    backgroundColor: COLORS.white,
-  },
-  actionBtnViewText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  actionBtnEdit: {
-    backgroundColor: COLORS.white,
-  },
-  actionBtnEditText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  actionBtnClose: {
-    backgroundColor: COLORS.pillCoral,
-    borderColor: COLORS.ink,
-  },
-  actionBtnCloseText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.coral,
-    letterSpacing: 0.5,
-  },
-  actionBtnFind: {
-    backgroundColor: COLORS.yellow,
-    borderColor: COLORS.ink,
-  },
-  actionBtnFindText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
   },
   actionBtnClosed: {
     flex: 1,
     height: 38,
-    backgroundColor: COLORS.creamDark,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.borderMuted,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
+    borderRadius: BORDER_RADIUS.button,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -686,21 +599,6 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     letterSpacing: 0.5,
   },
-  ownerActionsWrapper: {
-    marginTop: 4,
-  },
-  actionBtnViewFull: {
-    height: 42,
-    backgroundColor: COLORS.white,
-  },
-  actionBtnDelete: {
-    backgroundColor: '#FEE2E2',
-    borderColor: COLORS.ink,
-  },
-  actionBtnDeleteText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#DC2626',
-    letterSpacing: 0.5,
-  },
 });
+
+export default React.memo(ProjectCard);

@@ -1,13 +1,5 @@
-import React, { createContext, useContext, useState, useMemo, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { io } from 'socket.io-client';
-import {
-  INITIAL_DEVELOPERS,
-  INITIAL_PROJECTS,
-  INITIAL_INVITATIONS,
-  INITIAL_MATCHES,
-  INITIAL_CHATS,
-  CURRENT_USER_PROFILE,
-} from '../data/projectsData';
 import { getSkillLabels } from '../data/skillsDatabase';
 import {
   getSocketBaseUrl,
@@ -58,6 +50,10 @@ import {
   saveAuthTokens,
   getAuthTokens,
   clearAuthTokens,
+  saveSettingItem,
+  getSettingItem,
+  SETTINGS_PUSH_KEY,
+  SETTINGS_SOUND_KEY,
 } from '../utils/authStorage';
 
 const AppContext = createContext();
@@ -153,6 +149,15 @@ export function AppProvider({ children }) {
   const socketRef = useRef(null);
   const activeChatIdRef = useRef(activeChatId);
   const [socketConnected, setSocketConnected] = useState(false);
+  const [socketInitialized, setSocketInitialized] = useState(false);
+
+  const reconnectSocket = useCallback(() => {
+    if (socketRef.current) {
+      if (!socketRef.current.connected) {
+        socketRef.current.connect();
+      }
+    }
+  }, []);
   const [typingStatusByMatch, setTypingStatusByMatch] = useState({});
 
   useEffect(() => {
@@ -167,9 +172,110 @@ export function AppProvider({ children }) {
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
 
-  // 7. SETTINGS STATE
-  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  // 7. SETTINGS STATE (Persisted locally)
+  const [pushNotificationsEnabled, setPushNotificationsEnabledState] = useState(true);
+  const [soundEnabled, setSoundEnabledState] = useState(true);
+
+  // 8. UNIFIED GLOBAL TOAST FEEDBACK SYSTEM (Stage 8)
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const hideToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((payload, typeOrOptions, maybeDuration) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+
+    let message = '';
+    let type = 'info';
+    let duration = 2200;
+
+    if (typeof payload === 'object' && payload !== null) {
+      message = payload.message || payload.text || '';
+      type = payload.type || 'info';
+      duration = payload.duration || 2200;
+    } else {
+      message = String(payload || '');
+      if (typeof typeOrOptions === 'string') {
+        const lower = typeOrOptions.toLowerCase();
+        if (['success', 'warning', 'error', 'info'].includes(lower)) {
+          type = lower;
+        } else if (lower.includes('green') || lower.includes('#22c55e') || lower.includes('#10b981') || lower.includes('#006c49') || lower.includes('#6ffbbe')) {
+          type = 'success';
+        } else if (lower.includes('red') || lower.includes('coral') || lower.includes('#ef4444') || lower.includes('#ba1a1a') || lower.includes('#f87171')) {
+          type = 'error';
+        } else if (lower.includes('yellow') || lower.includes('amber') || lower.includes('#f59e0b') || lower.includes('#f5b731') || lower.includes('#684a00')) {
+          type = 'warning';
+        }
+      } else if (typeof typeOrOptions === 'number') {
+        duration = typeOrOptions;
+      }
+      if (typeof maybeDuration === 'number') {
+        duration = maybeDuration;
+      }
+    }
+
+    if (!message) return;
+
+    setToast({
+      id: Date.now(),
+      message,
+      type,
+      duration,
+    });
+
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, duration);
+  }, []);
+
+  // Cleanup active toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Restore persisted settings on app mount
+  useEffect(() => {
+    let isMounted = true;
+    async function loadPersistedSettings() {
+      try {
+        const pushVal = await getSettingItem(SETTINGS_PUSH_KEY);
+        if (isMounted && pushVal !== null) {
+          setPushNotificationsEnabledState(pushVal === 'true');
+        }
+        const soundVal = await getSettingItem(SETTINGS_SOUND_KEY);
+        if (isMounted && soundVal !== null) {
+          setSoundEnabledState(soundVal === 'true');
+        }
+      } catch {}
+    }
+    loadPersistedSettings();
+    return () => { isMounted = false; };
+  }, []);
+
+  const updatePushNotifications = (val) => {
+    setPushNotificationsEnabledState(val);
+    saveSettingItem(SETTINGS_PUSH_KEY, val);
+  };
+
+  const updateSoundEnabled = (val) => {
+    setSoundEnabledState(val);
+    saveSettingItem(SETTINGS_SOUND_KEY, val);
+  };
 
   // --- AUTH ACTIONS & SESSION RESTORATION (Chunk 12C, 12F & 12G) ---
   const restoreSession = async () => {
@@ -1283,6 +1389,7 @@ export function AppProvider({ children }) {
     });
 
     socketRef.current = socket;
+    setSocketInitialized(true);
 
     socket.on('connect', () => {
       setSocketConnected(true);
@@ -1384,6 +1491,7 @@ export function AppProvider({ children }) {
       socket.disconnect();
       socketRef.current = null;
       setSocketConnected(false);
+      setSocketInitialized(false);
     };
   }, [currentUser?._id, currentUser?.id, isAuthenticated]);
 
@@ -1707,6 +1815,12 @@ export function AppProvider({ children }) {
         sendMessage,
         markChatAsRead,
         socketConnected,
+        socketInitialized,
+        reconnectSocket,
+        toast,
+        showToast,
+        hideToast,
+        socketConnected,
         joinMatchRoom,
         leaveMatchRoom,
         sendTyping,
@@ -1723,9 +1837,9 @@ export function AppProvider({ children }) {
         markAllNotificationsRead,
         addNotification,
         pushNotificationsEnabled,
-        setPushNotificationsEnabled,
+        setPushNotificationsEnabled: updatePushNotifications,
         soundEnabled,
-        setSoundEnabled,
+        setSoundEnabled: updateSoundEnabled,
 
         // Profile
         updateProfile,

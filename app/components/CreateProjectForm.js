@@ -5,19 +5,20 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Modal,
   Platform,
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, BORDER_RADIUS, BORDERS, BRUTAL_SHADOWS } from '../styles/theme';
 import * as ImagePicker from 'expo-image-picker';
-import ComicBadge from './ComicBadge';
 import {
-  SKILL_CATEGORIES,
+  COLORS,
+  BORDER_RADIUS,
+  BRUTAL_SHADOWS,
+  SPACING,
+} from '../styles/theme';
+import {
   ALL_SKILLS,
-  searchSkills,
   PROJECT_CATEGORIES,
   PROJECT_DURATIONS,
   TEAM_ROLE_CARDS,
@@ -30,23 +31,26 @@ import {
   DoodleStar,
   DoodleSparkle,
   DoodleCode,
-  DoodleArrow,
-  DoodleUnderline,
   DoodleCheck,
   DoodleCross,
 } from './DoodleElements';
+import BrutalButton from './BrutalButton';
+import BrutalInput from './BrutalInput';
+import SkillTag from './SkillTag';
 import { useApp } from '../context/AppContext';
 import { resolveSkillToId } from '../utils/api';
 
-const SKILL_THEMES = [
-  { bg: COLORS.pillBlue, border: COLORS.pillBlueBorder },
-  { bg: COLORS.pillYellow, border: COLORS.pillYellowBorder },
-  { bg: COLORS.pillGreen, border: COLORS.pillGreenBorder },
-  { bg: COLORS.purplePastel, border: COLORS.purple },
-  { bg: COLORS.pillCoral, border: COLORS.pillCoralBorder },
-  { bg: COLORS.orangePastel, border: COLORS.orange },
-];
+const SKILL_THEMES = ['blue', 'green', 'yellow', 'coral', 'purple', 'orange'];
 
+/**
+ * CreateProjectForm — Three-Step High-Fidelity Neo-Brutalist Project Wizard
+ * Conforms to:
+ * - devd/assets/Redesigned-UI/Project/DevDate - Create Project (Step 1_ Basic Details)@2x.png
+ * - devd/assets/Redesigned-UI/Project/DevDate - Create Project (Step 2_ Technology Skills)@2x.png
+ * - devd/assets/Redesigned-UI/Project/DevDate - Create Project (Step 3_ Team Requirements)@2x.png
+ * - devd/assets/Redesigned-UI/Project/DevDate - Edit Project@2x.png
+ * ZERO Unicode emojis.
+ */
 export default function CreateProjectForm({
   visible,
   onClose,
@@ -59,7 +63,7 @@ export default function CreateProjectForm({
   // ─── STEP STATE ─────────────────────────────────────────────
   const [step, setStep] = useState(1);
 
-  // ─── STEP 1: Project Details ────────────────────────────────
+  // ─── STEP 1: Basic Details ──────────────────────────────────
   const [title, setTitle] = useState(initialData?.title || '');
   const [description, setDescription] = useState(initialData?.description || '');
   const [category, setCategory] = useState(initialData?.category || 'Web Development');
@@ -79,7 +83,6 @@ export default function CreateProjectForm({
   );
   const [skillSearch, setSkillSearch] = useState('');
   const [activeCategoryTab, setActiveCategoryTab] = useState('all');
-  const [showSkillCategoryDropdown, setShowSkillCategoryDropdown] = useState(false);
 
   // ─── STEP 3: Team Requirements ──────────────────────────────
   const [selectedRoles, setSelectedRoles] = useState(
@@ -91,6 +94,11 @@ export default function CreateProjectForm({
   const [projectImage, setProjectImage] = useState(initialData?.image || '');
   const [projectIcon, setProjectIcon] = useState(initialData?.icon || '</>');
   const [showIconPicker, setShowIconPicker] = useState(false);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+
+  const { canonicalSkills = [] } = useApp ? useApp() : {};
 
   const handlePickProjectImage = async () => {
     try {
@@ -107,8 +115,6 @@ export default function CreateProjectForm({
       console.warn('Project image pick error:', err);
     }
   };
-
-  const { canonicalSkills = [] } = useApp ? useApp() : {};
 
   // ─── Reset / Sync on Open ───────────────────────────────────
   useEffect(() => {
@@ -152,7 +158,7 @@ export default function CreateProjectForm({
         setProjectIcon(initialData.icon || (initialData.image && !initialData.image.startsWith('http') ? initialData.image : '</>'));
         setProjectImage(initialData.image || '');
       } else {
-        setTitle('DevDate');
+        setTitle('');
         setDescription('');
         setCategory('Web Development');
         setDuration('1-2 months');
@@ -169,12 +175,12 @@ export default function CreateProjectForm({
       setActiveCategoryTab('all');
       setShowCategoryPicker(false);
       setShowDurationPicker(false);
-      setShowSkillCategoryDropdown(false);
       setShowIconPicker(false);
+      setSubmitError(null);
     }
   }, [visible, initialData, canonicalSkills]);
 
-  // Available skills: prioritize canonical backend skills if loaded, otherwise fallback to local ALL_SKILLS
+  // Available skills resolution
   const allAvailableSkills = useMemo(() => {
     if (canonicalSkills && canonicalSkills.length > 0) {
       return canonicalSkills.map((cs) => {
@@ -193,7 +199,7 @@ export default function CreateProjectForm({
     return ALL_SKILLS;
   }, [canonicalSkills]);
 
-  // ─── Filtered Skills ────────────────────────────────────────
+  // Filtered skills
   const filteredSkills = useMemo(() => {
     if (skillSearch.trim()) {
       const q = skillSearch.trim().toLowerCase();
@@ -235,7 +241,7 @@ export default function CreateProjectForm({
     );
   };
 
-  // ─── Navigation ─────────────────────────────────────────────
+  // Navigation guards
   const canGoNext = () => {
     if (step === 1) return title.trim().length > 0;
     if (step === 2) return selectedSkills.length > 0;
@@ -253,9 +259,6 @@ export default function CreateProjectForm({
       onClose();
     }
   };
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState(null);
 
   const handleSubmit = async () => {
     if (isSubmitting) return;
@@ -307,7 +310,7 @@ export default function CreateProjectForm({
     { id: 'database', label: 'Database' },
     { id: 'devops', label: 'DevOps' },
     { id: 'languages', label: 'Languages' },
-    { id: 'blockchain', label: 'Blockchain' },
+    { id: 'blockchain', label: 'Web3' },
     { id: 'design', label: 'UI / UX' },
   ];
 
@@ -323,6 +326,7 @@ export default function CreateProjectForm({
           activeOpacity={0.8}
           onPress={handleBack}
           style={[styles.headerBackBtn, BRUTAL_SHADOWS.xs]}
+          accessibilityLabel="Back"
         >
           <Text style={styles.headerBackArrow}>←</Text>
         </TouchableOpacity>
@@ -357,14 +361,11 @@ export default function CreateProjectForm({
             step > 1 && styles.trackerCircleDone,
           ]}
         >
-          <Text
-            style={[
-              styles.trackerCircleText,
-              (step === 1 || step > 1) && styles.trackerCircleTextActive,
-            ]}
-          >
-            {step > 1 ? 'OK' : '1'}
-          </Text>
+          {step > 1 ? (
+            <DoodleCheck size={14} color={COLORS.ink} />
+          ) : (
+            <Text style={[styles.trackerCircleText, step === 1 && styles.trackerCircleTextActive]}>1</Text>
+          )}
         </View>
         <Text style={[styles.trackerLabel, step === 1 && styles.trackerLabelActive]}>
           1. SCOPE
@@ -383,14 +384,11 @@ export default function CreateProjectForm({
             step > 2 && styles.trackerCircleDone,
           ]}
         >
-          <Text
-            style={[
-              styles.trackerCircleText,
-              (step === 2 || step > 2) && styles.trackerCircleTextActive,
-            ]}
-          >
-            {step > 2 ? 'OK' : '2'}
-          </Text>
+          {step > 2 ? (
+            <DoodleCheck size={14} color={COLORS.ink} />
+          ) : (
+            <Text style={[styles.trackerCircleText, step === 2 && styles.trackerCircleTextActive]}>2</Text>
+          )}
         </View>
         <Text style={[styles.trackerLabel, step === 2 && styles.trackerLabelActive]}>
           2. STACK
@@ -408,12 +406,7 @@ export default function CreateProjectForm({
             step === 3 && styles.trackerCircleActive,
           ]}
         >
-          <Text
-            style={[
-              styles.trackerCircleText,
-              step === 3 && styles.trackerCircleTextActive,
-            ]}
-          >
+          <Text style={[styles.trackerCircleText, step === 3 && styles.trackerCircleTextActive]}>
             3
           </Text>
         </View>
@@ -430,7 +423,7 @@ export default function CreateProjectForm({
       {/* Scope Header Card */}
       <View style={[styles.stepIntroCard, BRUTAL_SHADOWS.card]}>
         <View style={styles.stepIntroRow}>
-          <DoodleCode symbol="</>" bgColor={COLORS.yellow} color={COLORS.ink} style={styles.stepIntroBadge} />
+          <DoodleCode symbol="</>" bgColor={COLORS.btnYellow} color={COLORS.ink} style={styles.stepIntroBadge} />
           <View style={{ flex: 1 }}>
             <Text style={styles.stepIntroTitle}>
               {isEdit ? 'EDIT PROJECT SCOPE' : 'DEFINE YOUR PROJECT'}
@@ -443,46 +436,31 @@ export default function CreateProjectForm({
       </View>
 
       {/* Field 1: Project Name */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
-        <View style={styles.fieldHeaderRow}>
-          <Text style={styles.fieldLabel}>PROJECT NAME *</Text>
-        </View>
-        <View style={styles.inputWrapper}>
-          <Text style={styles.promptPrefix}>&gt;_</Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="e.g. DevDate, StudySync"
-            placeholderTextColor={COLORS.textMuted}
-            value={title}
-            onChangeText={setTitle}
-          />
-        </View>
-      </View>
+      <BrutalInput
+        label="PROJECT NAME *"
+        placeholder="e.g. StudySync, DevDate, CodeCollab"
+        value={title}
+        onChangeText={setTitle}
+        containerStyle={{ marginBottom: SPACING.md }}
+      />
 
       {/* Field 2: Project Description */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
-        <View style={styles.fieldHeaderRow}>
-          <Text style={styles.fieldLabel}>PROJECT DESCRIPTION *</Text>
-          <Text style={styles.charCount}>{description.length} / 500</Text>
-        </View>
-        <TextInput
-          style={styles.textArea}
-          placeholder="Describe your project, core architecture, and what problem it solves..."
-          placeholderTextColor={COLORS.textMuted}
-          value={description}
-          onChangeText={(text) => {
-            if (text.length <= 500) setDescription(text);
-          }}
-          multiline
-          numberOfLines={4}
-        />
-      </View>
+      <BrutalInput
+        label="PROJECT PITCH / DESCRIPTION *"
+        placeholder="Describe what you're building, target audience, and architecture..."
+        value={description}
+        onChangeText={(text) => {
+          if (text.length <= 500) setDescription(text);
+        }}
+        multiline
+        numberOfLines={4}
+        helperText={`${description.length} / 500 characters`}
+        containerStyle={{ marginBottom: SPACING.md }}
+      />
 
       {/* Field 3: Category */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
-        <View style={styles.fieldHeaderRow}>
-          <Text style={styles.fieldLabel}>CATEGORY</Text>
-        </View>
+      <View style={[styles.fieldCard, BRUTAL_SHADOWS.card]}>
+        <Text style={styles.fieldLabel}>PROJECT CATEGORY</Text>
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => setShowCategoryPicker(!showCategoryPicker)}
@@ -522,10 +500,8 @@ export default function CreateProjectForm({
       </View>
 
       {/* Field 4: Estimated Duration */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
-        <View style={styles.fieldHeaderRow}>
-          <Text style={styles.fieldLabel}>ESTIMATED DURATION</Text>
-        </View>
+      <View style={[styles.fieldCard, BRUTAL_SHADOWS.card]}>
+        <Text style={styles.fieldLabel}>ESTIMATED DURATION</Text>
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => setShowDurationPicker(!showDurationPicker)}
@@ -564,16 +540,16 @@ export default function CreateProjectForm({
         )}
       </View>
 
-      {/* Field 5: Team Size */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
+      {/* Field 5: Team Size Steppers */}
+      <View style={[styles.fieldCard, BRUTAL_SHADOWS.card]}>
         <View style={styles.fieldHeaderRow}>
-          <Text style={styles.fieldLabel}>TEAM SIZE RANGE</Text>
+          <Text style={styles.fieldLabel}>TEAM CAPACITY RANGE</Text>
           <Text style={styles.fieldHint}>2-10 developers</Text>
         </View>
 
         <View style={styles.steppersContainer}>
           <View style={styles.stepperCol}>
-            <Text style={styles.stepperLabel}>MIN MEMBERS</Text>
+            <Text style={styles.stepperLabel}>MIN DEV</Text>
             <View style={styles.stepperBox}>
               <Text style={styles.stepperValue}>{minDevs}</Text>
               <View style={styles.stepperButtons}>
@@ -600,7 +576,7 @@ export default function CreateProjectForm({
           </View>
 
           <View style={styles.stepperCol}>
-            <Text style={styles.stepperLabel}>MAX MEMBERS</Text>
+            <Text style={styles.stepperLabel}>MAX DEV</Text>
             <View style={styles.stepperBox}>
               <Text style={styles.stepperValue}>{maxDevs}</Text>
               <View style={styles.stepperButtons}>
@@ -626,29 +602,25 @@ export default function CreateProjectForm({
             </View>
           </View>
         </View>
-        <Text style={styles.noteText}>NOTE: Maximum capacity cannot be smaller than minimum.</Text>
       </View>
 
-      {/* Step 1 Bottom Button */}
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={handleNext}
+      {/* Step 1 CTA */}
+      <BrutalButton
+        title="NEXT: TECH STACK →"
+        size="lg"
+        variant="primary"
+        fullWidth
         disabled={!canGoNext()}
-        style={[
-          styles.nextStepBtn,
-          !canGoNext() && styles.nextStepBtnDisabled,
-          BRUTAL_SHADOWS.button,
-        ]}
-      >
-        <Text style={styles.nextStepBtnText}>NEXT: TECH STACK →</Text>
-      </TouchableOpacity>
+        onPress={handleNext}
+        style={{ marginTop: SPACING.md }}
+      />
     </View>
   );
 
   // ─── STEP 2: STACK & ARCHITECTURE ───────────────────────────
   const renderStep2 = () => (
     <View style={styles.stepBody}>
-      {/* Header Card */}
+      {/* Intro Card */}
       <View style={[styles.stepIntroCard, BRUTAL_SHADOWS.card]}>
         <View style={styles.stepIntroRow}>
           <DoodleStar size={20} color={COLORS.yellow} style={styles.stepIntroBadge} />
@@ -664,24 +636,22 @@ export default function CreateProjectForm({
         </View>
       </View>
 
-      {/* Search Bar */}
-      <View style={[styles.searchBar, BRUTAL_SHADOWS.xs]}>
-        <Text style={styles.promptPrefix}>&gt;_</Text>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search technologies, frameworks, aliases..."
-          placeholderTextColor={COLORS.textMuted}
-          value={skillSearch}
-          onChangeText={setSkillSearch}
-        />
-        {skillSearch.length > 0 && (
-          <TouchableOpacity onPress={() => setSkillSearch('')} style={styles.clearSearchBtn}>
-            <Text style={styles.clearSearchText}>CLEAR</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {/* Search Input */}
+      <BrutalInput
+        placeholder="Search technologies, frameworks, tools..."
+        value={skillSearch}
+        onChangeText={setSkillSearch}
+        containerStyle={{ marginBottom: SPACING.sm }}
+        rightActionNode={
+          skillSearch.length > 0 ? (
+            <TouchableOpacity onPress={() => setSkillSearch('')} style={styles.clearSearchBtn}>
+              <Text style={styles.clearSearchText}>CLEAR</Text>
+            </TouchableOpacity>
+          ) : null
+        }
+      />
 
-      {/* Category Tabs */}
+      {/* Category Filter Tabs */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -714,12 +684,12 @@ export default function CreateProjectForm({
         })}
       </ScrollView>
 
-      {/* 2-Column Skills Grid */}
+      {/* 2-Column Skills Selection Grid */}
       <View style={styles.skillsGrid}>
         {filteredSkills.map((skill, index) => {
           const isSelected = selectedSkills.includes(String(skill.id));
           const theme = SKILL_THEMES[index % SKILL_THEMES.length];
-          const badgeBg = skill.badge?.bg || theme.bg;
+          const badgeBg = skill.badge?.bg || COLORS.pillBlue;
           const badgeTextColor = skill.badge?.color || COLORS.ink;
           const badgeGlyph = skill.badge?.text || skill.label.slice(0, 2).toUpperCase();
 
@@ -746,7 +716,11 @@ export default function CreateProjectForm({
                     isSelected && styles.checkCircleActive,
                   ]}
                 >
-                  <Text style={styles.checkCircleText}>{isSelected ? 'OK' : '+'}</Text>
+                  {isSelected ? (
+                    <DoodleCheck size={12} color={COLORS.ink} />
+                  ) : (
+                    <Text style={styles.checkCircleText}>+</Text>
+                  )}
                 </View>
               </View>
 
@@ -761,7 +735,7 @@ export default function CreateProjectForm({
         })}
       </View>
 
-      {/* Selected Skills Drawer Bar */}
+      {/* Selected Skills Chips Bar */}
       {selectedSkills.length > 0 && (
         <View style={[styles.selectedDrawer, BRUTAL_SHADOWS.card]}>
           <View style={styles.drawerHeader}>
@@ -792,34 +766,29 @@ export default function CreateProjectForm({
 
       {/* Step 2 Bottom Navigation */}
       <View style={styles.stepNavRow}>
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <BrutalButton
+          title="← BACK"
+          size="lg"
+          variant="secondary"
           onPress={handleBack}
-          style={[styles.backStepBtn, BRUTAL_SHADOWS.xs]}
-        >
-          <Text style={styles.backStepBtnText}>← BACK</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={handleNext}
+          style={{ flex: 1 }}
+        />
+        <BrutalButton
+          title="NEXT: TEAM →"
+          size="lg"
+          variant="primary"
           disabled={!canGoNext()}
-          style={[
-            styles.continueStepBtn,
-            !canGoNext() && styles.nextStepBtnDisabled,
-            BRUTAL_SHADOWS.button,
-          ]}
-        >
-          <Text style={styles.continueStepBtnText}>NEXT: TEAM →</Text>
-        </TouchableOpacity>
+          onPress={handleNext}
+          style={{ flex: 1.4 }}
+        />
       </View>
     </View>
   );
 
-  // ─── STEP 3: CO FOUNDER MATCHING ────────────────────────────
+  // ─── STEP 3: CO-FOUNDER MATCHING ────────────────────────────
   const renderStep3 = () => (
     <View style={styles.stepBody}>
-      {/* Header Card */}
+      {/* Intro Card */}
       <View style={[styles.stepIntroCard, BRUTAL_SHADOWS.card]}>
         <View style={styles.stepIntroRow}>
           <DoodleSparkle size={22} color={COLORS.yellow} style={styles.stepIntroBadge} />
@@ -838,7 +807,6 @@ export default function CreateProjectForm({
         <Text style={styles.sectionSubCount}>{selectedRoles.length} selected</Text>
       </View>
 
-      {/* 2-Column Roles Grid */}
       <View style={styles.rolesGrid}>
         {TEAM_ROLE_CARDS.map((rc) => {
           const isSelected = selectedRoles.includes(rc.title);
@@ -879,22 +847,26 @@ export default function CreateProjectForm({
                   isSelected && styles.roleCheckIndicatorActive,
                 ]}
               >
-                <Text style={styles.roleCheckIndicatorText}>{isSelected ? 'OK' : '+'}</Text>
+                {isSelected ? (
+                  <DoodleCheck size={12} color={COLORS.ink} />
+                ) : (
+                  <Text style={styles.roleCheckIndicatorText}>+</Text>
+                )}
               </View>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {/* Section: What Is Your Project About? */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
+      {/* Section: Themes & Domains */}
+      <View style={[styles.fieldCard, BRUTAL_SHADOWS.card]}>
         <Text style={styles.fieldLabel}>PROJECT THEMES & DOMAINS</Text>
         <Text style={styles.fieldHint}>Select topics of interest:</Text>
 
         <View style={styles.interestsWrap}>
           {PROJECT_INTERESTS.map((interest) => {
             const isSelected = selectedInterests.includes(interest);
-            const activeColor = INTEREST_COLORS[interest] || COLORS.yellow;
+            const activeColor = INTEREST_COLORS[interest] || COLORS.btnYellow;
 
             return (
               <TouchableOpacity
@@ -922,11 +894,9 @@ export default function CreateProjectForm({
         </View>
       </View>
 
-      {/* Section: Project Cover Image & Icon */}
-      <View style={[styles.fieldCard, BRUTAL_SHADOWS.xs]}>
-        <View style={styles.fieldHeaderRow}>
-          <Text style={styles.fieldLabel}>PROJECT IMAGE & ICON (OPTIONAL)</Text>
-        </View>
+      {/* Section: Cover Image & Icon */}
+      <View style={[styles.fieldCard, BRUTAL_SHADOWS.card]}>
+        <Text style={styles.fieldLabel}>PROJECT BANNER & ICON (OPTIONAL)</Text>
 
         <View style={styles.coverRow}>
           {projectImage.trim() ? (
@@ -945,27 +915,22 @@ export default function CreateProjectForm({
           )}
 
           <View style={styles.coverInputsCol}>
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <BrutalButton
+              title={projectImage.trim() ? 'CHANGE IMAGE' : 'PICK FROM GALLERY'}
+              size="sm"
+              variant="secondary"
               onPress={handlePickProjectImage}
-              style={[styles.pickImageBtn, BRUTAL_SHADOWS.xs]}
-            >
-              <DoodleSparkle size={13} color={COLORS.ink} />
-              <Text style={styles.pickImageBtnText}>
-                {projectImage.trim() ? 'CHANGE IMAGE' : 'PICK IMAGE FROM GALLERY'}
-              </Text>
-            </TouchableOpacity>
+              style={{ marginBottom: 6 }}
+            />
 
             <View style={styles.coverActionsRow}>
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <BrutalButton
+                title={showIconPicker ? 'HIDE ICONS' : 'SELECT ICON'}
+                size="sm"
+                variant="outline"
                 onPress={() => setShowIconPicker(!showIconPicker)}
-                style={[styles.chooseIconBtn, BRUTAL_SHADOWS.xs]}
-              >
-                <Text style={styles.chooseIconBtnText}>
-                  {showIconPicker ? 'HIDE ICONS' : 'SELECT ICON'}
-                </Text>
-              </TouchableOpacity>
+                style={{ flex: 1 }}
+              />
 
               {projectImage.trim() ? (
                 <TouchableOpacity
@@ -980,7 +945,6 @@ export default function CreateProjectForm({
           </View>
         </View>
 
-        {/* Icon picker dropdown if toggled */}
         {showIconPicker && (
           <View style={styles.iconPickerRow}>
             {PROJECT_ICONS.map((icon) => (
@@ -1004,17 +968,17 @@ export default function CreateProjectForm({
       </View>
 
       {/* Verification Summary Banner */}
-      <View style={[styles.verificationBanner, BRUTAL_SHADOWS.xs]}>
+      <View style={[styles.verificationBanner, BRUTAL_SHADOWS.card]}>
         <View style={styles.verificationTop}>
           <DoodleCheck size={14} color={COLORS.ink} style={{ marginRight: 6 }} />
-          <Text style={styles.verificationTitle}>PROJECT SPEC VERIFIED</Text>
+          <Text style={styles.verificationTitle}>PROJECT SPEC READY</Text>
         </View>
         <Text style={styles.verificationSubtitle}>
-          {title} • {selectedSkills.length} skills • {selectedRoles.length} roles open
+          {title || 'Untitled'} • {selectedSkills.length} skills • {selectedRoles.length} open roles
         </Text>
       </View>
 
-      {/* Error Message if Creation Rejected */}
+      {/* Error Message if Creation Failed */}
       {submitError && (
         <View style={[styles.errorBanner, BRUTAL_SHADOWS.xs]}>
           <DoodleCross size={14} color={COLORS.coral} style={{ marginRight: 6 }} />
@@ -1024,32 +988,21 @@ export default function CreateProjectForm({
 
       {/* Step 3 Bottom Navigation */}
       <View style={styles.stepNavRow}>
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <BrutalButton
+          title="← BACK"
+          size="lg"
+          variant="secondary"
           onPress={handleBack}
-          style={[styles.backStepBtn, BRUTAL_SHADOWS.xs]}
-        >
-          <Text style={styles.backStepBtnText}>← BACK</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
+          style={{ flex: 1 }}
+        />
+        <BrutalButton
+          title={isSubmitting ? (isEdit ? 'SAVING...' : 'CREATING...') : isEdit ? 'SAVE CHANGES' : 'CREATE PROJECT'}
+          size="lg"
+          variant="primary"
+          loading={isSubmitting}
           onPress={handleSubmit}
-          disabled={isSubmitting}
-          style={[
-            styles.submitProjectBtn,
-            isSubmitting && { opacity: 0.6 },
-            BRUTAL_SHADOWS.button,
-          ]}
-        >
-          <Text style={styles.submitProjectBtnText}>
-            {isSubmitting
-              ? (isEdit ? 'SAVING...' : 'CREATING...')
-              : isEdit
-                ? 'SAVE CHANGES'
-                : 'CREATE PROJECT'}
-          </Text>
-        </TouchableOpacity>
+          style={{ flex: 1.4 }}
+        />
       </View>
     </View>
   );
@@ -1084,20 +1037,20 @@ export default function CreateProjectForm({
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: COLORS.creamBg,
+    backgroundColor: COLORS.canvas,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
-    borderLeftWidth: Platform.OS === 'web' ? 2.5 : 0,
-    borderRightWidth: Platform.OS === 'web' ? 2.5 : 0,
+    borderLeftWidth: Platform.OS === 'web' ? 2 : 0,
+    borderRightWidth: Platform.OS === 'web' ? 2 : 0,
     borderColor: COLORS.ink,
   },
   scrollArea: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
     paddingBottom: 40,
   },
   stepBody: {
@@ -1106,10 +1059,10 @@ const styles = StyleSheet.create({
 
   // ─── TOP HEADER ─────────────────────────────────────────────
   topHeader: {
-    backgroundColor: COLORS.yellow,
-    borderBottomWidth: 2.5,
+    backgroundColor: COLORS.canvas,
+    borderBottomWidth: 2,
     borderColor: COLORS.ink,
-    paddingHorizontal: 14,
+    paddingHorizontal: SPACING.md,
     paddingTop: Platform.OS === 'ios' ? 14 : 10,
     paddingBottom: 10,
     flexDirection: 'row',
@@ -1122,7 +1075,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 10,
+    borderRadius: BORDER_RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1166,10 +1119,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 10,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
@@ -1205,11 +1155,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   trackerCircleActive: {
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
     ...BRUTAL_SHADOWS.xs,
   },
   trackerCircleDone: {
-    backgroundColor: COLORS.lime,
+    backgroundColor: COLORS.greenSuccess,
   },
   trackerCircleText: {
     fontSize: 11,
@@ -1245,12 +1195,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    padding: 14,
-    marginBottom: 14,
+    borderRadius: BORDER_RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
   },
   stepIntroRow: {
     flexDirection: 'row',
@@ -1258,128 +1205,69 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stepIntroBadge: {
-    marginRight: 2,
+    marginRight: 4,
   },
   stepIntroTitle: {
     fontSize: 14,
     fontWeight: '900',
     color: COLORS.ink,
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
   },
   stepIntroSubtitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     color: COLORS.textMuted,
     marginTop: 2,
-    lineHeight: 15,
-  },
-  selectedCountBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.yellow,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginTop: 8,
-  },
-  selectedCountText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: COLORS.ink,
+    lineHeight: 16,
   },
 
-  // ─── FIELD CARDS ────────────────────────────────────────────
+  // ─── FORM FIELDS ────────────────────────────────────────────
   fieldCard: {
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 16,
-    padding: 14,
-    marginBottom: 12,
+    borderRadius: BORDER_RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
   },
   fieldHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: SPACING.xs,
   },
   fieldLabel: {
     fontSize: 11,
     fontWeight: '900',
     color: COLORS.ink,
     letterSpacing: 0.5,
+    marginBottom: 6,
   },
   fieldHint: {
     fontSize: 10,
     fontWeight: '700',
     color: COLORS.textMuted,
   },
-  charCount: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: COLORS.textMuted,
-  },
 
-  // ─── INPUTS ─────────────────────────────────────────────────
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.creamLight,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 42,
-  },
-  promptPrefix: {
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    marginRight: 6,
-  },
-  textInput: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.ink,
-  },
-  textArea: {
-    backgroundColor: COLORS.creamLight,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 10,
-    padding: 10,
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.ink,
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-
-  // ─── DROPDOWNS ──────────────────────────────────────────────
+  // Dropdowns
   dropdownTrigger: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.creamLight,
-    borderWidth: 1.5,
+    backgroundColor: COLORS.cardCream,
+    borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 10,
+    borderRadius: BORDER_RADIUS.sm,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   dropdownValueText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     color: COLORS.ink,
   },
   dropdownChevron: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '900',
     color: COLORS.ink,
   },
@@ -1387,191 +1275,93 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 10,
+    borderRadius: BORDER_RADIUS.sm,
     marginTop: 6,
+    maxHeight: 180,
     overflow: 'hidden',
   },
   dropdownItem: {
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderBottomColor: COLORS.cardCream,
   },
   dropdownItemActive: {
-    backgroundColor: COLORS.yellowHighlight,
+    backgroundColor: COLORS.btnYellow,
   },
   dropdownItemText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
     color: COLORS.ink,
   },
   dropdownItemTextActive: {
     fontWeight: '900',
   },
 
-  // ─── STEPPERS ───────────────────────────────────────────────
+  // Steppers
   steppersContainer: {
     flexDirection: 'row',
     gap: 12,
+    marginTop: 4,
   },
   stepperCol: {
     flex: 1,
   },
   stepperLabel: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '900',
     color: COLORS.textMuted,
     marginBottom: 4,
   },
   stepperBox: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.creamLight,
-    borderWidth: 1.5,
+    alignItems: 'center',
+    backgroundColor: COLORS.cardCream,
+    borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 10,
+    borderRadius: BORDER_RADIUS.sm,
     paddingHorizontal: 12,
-    height: 42,
+    height: 44,
   },
   stepperValue: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '900',
     color: COLORS.ink,
   },
   stepperButtons: {
-    flexDirection: 'row',
-    gap: 6,
+    flexDirection: 'column',
+    gap: 2,
   },
   stepperBtn: {
-    width: 24,
-    height: 24,
-    backgroundColor: COLORS.white,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
   },
   stepperArrow: {
-    fontSize: 8,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  noteText: {
     fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-    marginTop: 8,
+    fontWeight: '900',
+    color: COLORS.ink,
   },
 
-  // ─── BUTTONS ────────────────────────────────────────────────
-  nextStepBtn: {
-    height: 46,
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
+  // ─── STEP 2 STYLES ──────────────────────────────────────────
+  selectedCountBadge: {
+    backgroundColor: COLORS.btnYellow,
+    borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 14,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    alignSelf: 'flex-start',
     marginTop: 8,
   },
-  nextStepBtnDisabled: {
-    opacity: 0.5,
-  },
-  nextStepBtnText: {
-    fontSize: 13,
+  selectedCountText: {
+    fontSize: 9,
     fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  stepNavRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 12,
-  },
-  backStepBtn: {
-    flex: 1,
-    height: 44,
-    backgroundColor: COLORS.white,
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backStepBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  continueStepBtn: {
-    flex: 1.5,
-    height: 44,
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  continueStepBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  submitProjectBtn: {
-    flex: 1.5,
-    height: 44,
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submitProjectBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-
-  // ─── STEP 2 SKILLS SELECTION ────────────────────────────────
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    height: 42,
-    marginBottom: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '700',
     color: COLORS.ink,
   },
   clearSearchBtn: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   clearSearchText: {
     fontSize: 10,
@@ -1579,24 +1369,24 @@ const styles = StyleSheet.create({
     color: COLORS.inkMuted,
   },
   categoryTabsScroll: {
-    marginBottom: 12,
+    marginBottom: SPACING.md,
   },
   categoryTabsContent: {
     gap: 8,
   },
   categoryTabPill: {
     backgroundColor: COLORS.white,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 14,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 6,
   },
   categoryTabPillActive: {
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
   },
   categoryTabPillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: COLORS.ink,
   },
@@ -1607,21 +1397,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: 14,
+    marginBottom: SPACING.md,
   },
   skillSelectCard: {
     width: '48%',
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
+    borderRadius: BORDER_RADIUS.card,
     padding: 10,
   },
   skillSelectCardActive: {
-    backgroundColor: COLORS.yellowHighlight,
+    backgroundColor: '#FEF9C3',
+    borderColor: COLORS.ink,
   },
   skillSelectTop: {
     flexDirection: 'row',
@@ -1630,31 +1418,31 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   techGlyphBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 4,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   techGlyphText: {
     fontSize: 9,
     fontWeight: '900',
   },
   checkCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkCircleActive: {
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
   },
   checkCircleText: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '900',
     color: COLORS.ink,
   },
@@ -1669,16 +1457,15 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     marginTop: 2,
   },
+
+  // Selected Drawer
   selectedDrawer: {
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 16,
-    padding: 12,
-    marginBottom: 12,
+    borderRadius: BORDER_RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
   },
   drawerHeader: {
     flexDirection: 'row',
@@ -1687,15 +1474,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   drawerHeaderTitle: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
-    color: COLORS.textMuted,
+    color: COLORS.ink,
     letterSpacing: 0.5,
   },
   drawerHeaderCount: {
     fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
+    fontWeight: '800',
+    color: COLORS.textMuted,
   },
   drawerChipsRow: {
     flexDirection: 'row',
@@ -1705,26 +1492,26 @@ const styles = StyleSheet.create({
   selectedDrawerChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.yellowHighlight,
+    backgroundColor: COLORS.btnYellow,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderRadius: 6,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    gap: 6,
+    paddingVertical: 4,
+    gap: 5,
   },
   selectedDrawerChipText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     color: COLORS.ink,
   },
   selectedDrawerChipRemove: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '900',
-    color: COLORS.coral,
+    color: COLORS.ink,
   },
 
-  // ─── STEP 3 ROLES & DOMAINS ─────────────────────────────────
+  // ─── STEP 3 STYLES ──────────────────────────────────────────
   sectionTitleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1732,7 +1519,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sectionHeaderTitle: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '900',
     color: COLORS.ink,
     letterSpacing: 0.5,
@@ -1746,22 +1533,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: 12,
+    marginBottom: SPACING.md,
   },
   roleSelectCard: {
     width: '48%',
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
+    borderRadius: BORDER_RADIUS.card,
     padding: 10,
     position: 'relative',
   },
   roleSelectCardActive: {
-    backgroundColor: COLORS.yellowHighlight,
+    backgroundColor: '#FEF9C3',
+    borderColor: COLORS.ink,
   },
   roleSelectTitle: {
     fontSize: 11,
@@ -1773,31 +1558,30 @@ const styles = StyleSheet.create({
   },
   roleSelectSubtitle: {
     fontSize: 9,
-    fontWeight: '700',
+    fontWeight: '600',
     color: COLORS.textMuted,
     marginTop: 2,
+    marginBottom: 8,
   },
   roleSelectSubtitleActive: {
-    color: COLORS.inkMuted,
+    color: COLORS.textSecondary,
   },
   roleCheckIndicator: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'flex-end',
   },
   roleCheckIndicatorActive: {
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
   },
   roleCheckIndicatorText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     color: COLORS.ink,
   },
@@ -1811,20 +1595,20 @@ const styles = StyleSheet.create({
   interestChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   interestCheckBullet: {
-    fontSize: 8,
+    fontSize: 9,
     fontWeight: '900',
     color: COLORS.ink,
   },
   interestChipText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: COLORS.ink,
   },
@@ -1832,102 +1616,59 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 
+  // Cover & Icon Row
   coverRow: {
     flexDirection: 'row',
-    gap: 10,
     alignItems: 'center',
+    gap: 12,
+    marginTop: 6,
   },
   coverPreviewFrame: {
-    width: 60,
-    height: 60,
+    width: 64,
+    height: 64,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 10,
     overflow: 'hidden',
-    backgroundColor: COLORS.creamDark,
   },
   coverImagePreview: {
     width: '100%',
     height: '100%',
   },
   coverFallbackFrame: {
-    width: 60,
-    height: 60,
+    width: 64,
+    height: 64,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 10,
-    backgroundColor: COLORS.yellowHighlight,
+    backgroundColor: COLORS.btnYellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
   coverFallbackIcon: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '900',
     color: COLORS.ink,
   },
   coverFallbackCaption: {
     fontSize: 8,
-    fontWeight: '800',
-    color: COLORS.inkMuted,
-    marginTop: 2,
+    fontWeight: '900',
+    color: COLORS.ink,
   },
   coverInputsCol: {
     flex: 1,
   },
-  pickImageBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.yellow,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginBottom: 6,
-  },
-  pickImageBtnText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
-  },
-  coverUrlInput: {
-    backgroundColor: COLORS.creamLight,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.ink,
-    marginBottom: 6,
-  },
   coverActionsRow: {
     flexDirection: 'row',
-    gap: 8,
-  },
-  chooseIconBtn: {
-    backgroundColor: COLORS.white,
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  chooseIconBtnText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: COLORS.ink,
+    alignItems: 'center',
+    gap: 6,
   },
   clearImageBtn: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   clearImageBtnText: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '900',
     color: COLORS.coral,
   },
@@ -1936,37 +1677,36 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
     marginTop: 10,
-    paddingTop: 8,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderTopColor: COLORS.cardCream,
   },
   iconPickerChip: {
-    backgroundColor: COLORS.white,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    backgroundColor: COLORS.cardCream,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconPickerChipActive: {
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
   },
   iconPickerChipText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '900',
-    color: COLORS.ink,
   },
 
+  // Verification & Error Banners
   verificationBanner: {
-    backgroundColor: COLORS.creamLight,
-    borderWidth: 1.5,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 12,
-    padding: 10,
-    marginBottom: 10,
+    borderRadius: BORDER_RADIUS.card,
+    padding: 12,
+    marginBottom: SPACING.md,
   },
   verificationTop: {
     flexDirection: 'row',
@@ -1974,31 +1714,37 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   verificationTitle: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
-    color: COLORS.ink,
+    color: '#166534',
     letterSpacing: 0.5,
   },
   verificationSubtitle: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textMuted,
+    color: '#166534',
   },
-
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.pillCoral,
+    backgroundColor: '#FEE2E2',
     borderWidth: 1.5,
-    borderColor: COLORS.coral,
-    borderRadius: 8,
+    borderColor: COLORS.ink,
+    borderRadius: BORDER_RADIUS.card,
     padding: 10,
-    marginBottom: 10,
+    marginBottom: SPACING.md,
   },
   errorBannerText: {
-    flex: 1,
     fontSize: 11,
     fontWeight: '800',
-    color: COLORS.coral,
+    color: '#DC2626',
+    flex: 1,
+  },
+
+  // Navigation rows
+  stepNavRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: SPACING.sm,
   },
 });

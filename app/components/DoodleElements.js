@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
-import { COLORS, BORDERS, BRUTAL_SHADOWS } from '../styles/theme';
+import { COLORS, BRUTAL_SHADOWS } from '../styles/theme';
 
 /**
  * Pure React Native Doodle & Pop Art Graphic Elements
@@ -442,19 +442,20 @@ export function DoodleSeparator({ color = COLORS.borderLight, style }) {
 
 const styles = StyleSheet.create({
   codeBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderWidth: 1.5,
     borderRadius: 6,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
   },
   codeText: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   terminalWrap: {
     paddingHorizontal: 8,

@@ -6,44 +6,56 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Modal,
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, BORDER_RADIUS, BORDERS, BRUTAL_SHADOWS } from '../styles/theme';
+import {
+  COLORS,
+  BORDER_RADIUS,
+  BRUTAL_SHADOWS,
+  FONTS,
+  SPACING,
+} from '../styles/theme';
 import ComicBadge from '../components/ComicBadge';
 import ProjectCard from '../components/ProjectCard';
-
-// Code-split heavy 59KB form loaded on-demand when user opens create/edit modal
-const CreateProjectForm = React.lazy(() => import('../components/CreateProjectForm'));
+import BrutalButton from '../components/BrutalButton';
+import BrutalModal from '../components/BrutalModal';
+import BrutalInput from '../components/BrutalInput';
+import SkillTag from '../components/SkillTag';
+import EmptyStateCard from '../components/EmptyStateCard';
 import {
   DoodleStar,
   DoodleSparkle,
   DoodleCode,
   DoodleArrow,
   DoodleUnderline,
-  DoodleBadge,
-  DoodleSeparator,
+  DoodleCross,
 } from '../components/DoodleElements';
 import { useApp } from '../context/AppContext';
-import { getSkillLabels, ALL_SKILLS } from '../data/skillsDatabase';
+import { getSkillLabels } from '../data/skillsDatabase';
 
-const SKILL_COLORS = [
-  { bg: COLORS.pillBlue, border: COLORS.pillBlueBorder },
-  { bg: COLORS.pillYellow, border: COLORS.pillYellowBorder },
-  { bg: COLORS.pillGreen, border: COLORS.pillGreenBorder },
-  { bg: COLORS.purplePastel, border: COLORS.purple },
-  { bg: COLORS.pillCoral, border: COLORS.pillCoralBorder },
-  { bg: COLORS.orangePastel, border: COLORS.orange },
-];
+// Code-split heavy form loaded on-demand when user opens create/edit modal
+const CreateProjectForm = React.lazy(() => import('../components/CreateProjectForm'));
 
+const SKILL_THEMES = ['blue', 'green', 'yellow', 'coral', 'purple', 'orange'];
+
+/**
+ * ProjectsScreen — High-Fidelity Neo-Brutalist Projects Hub & Details
+ * Conforms to:
+ * - devd/assets/Redesigned-UI/Main-screens/DevDate - Projects@2x.png
+ * - devd/assets/Redesigned-UI/Project/DevDate - Project Details@2x.png
+ * - devd/assets/Redesigned-UI/Project/DevDate - Close Project Confirmation@2x.png
+ * - devd/assets/Redesigned-UI/Project/DevDate - Delete Project Confirmation@2x.png
+ * - devd/assets/Redesigned-UI/Others/DevDate - Express Interest Modal@2x.png
+ * ZERO Unicode emojis.
+ */
 export default function ProjectsScreen({
   onBackToDiscover,
   onOpenChat,
   onSelectForDiscovery,
 }) {
   const {
-    projects,
+    projects = [],
     projectsLoading,
     projectsError,
     loadProjects,
@@ -57,46 +69,34 @@ export default function ProjectsScreen({
     deleteProject,
     closeProject,
     currentUser,
+    showToast,
   } = useApp();
 
   // View mode: 'list' = My Projects cards, 'detail' = single project view
   const [viewMode, setViewMode] = useState('list');
 
-  const [toastMessage, setToastMessage] = useState(null);
-
-  // Modals
+  // Modals state
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+
   const [closeConfirmVisible, setCloseConfirmVisible] = useState(false);
   const [closeTargetId, setCloseTargetId] = useState(null);
   const [isClosing, setIsClosing] = useState(false);
+
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Bookmark state for projects
+  // Application & Bookmark state
   const [savedProjectIds, setSavedProjectIds] = useState([]);
   const [interestedModalVisible, setInterestedModalVisible] = useState(false);
+  const [selectedApplyRole, setSelectedApplyRole] = useState('');
+  const [applyMessage, setApplyMessage] = useState('');
   const [bannerError, setBannerError] = useState(false);
 
   const insets = useSafeAreaInsets();
   const proj = viewedProject || projects[0];
-
-  const modalBackdropStyle = [
-    styles.modalBackdrop,
-    {
-      paddingTop: Math.max(insets.top + 12, 24),
-      paddingBottom: Math.max(insets.bottom + 12, 24),
-      paddingLeft: Math.max(insets.left + 16, 20),
-      paddingRight: Math.max(insets.right + 16, 20),
-    },
-  ];
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 1800);
-  };
 
   const currentUserId = (currentUser?._id || currentUser?.id || '').toString();
 
@@ -255,16 +255,14 @@ export default function ProjectsScreen({
     }
   };
 
-  // ─── Skill label helper ──────────────────────────────────
-  const getDisplaySkills = (techStack) => {
-    if (!techStack || techStack.length === 0) return [];
-    return techStack.map((s) => {
-      const skill = ALL_SKILLS.find((sk) => sk.id === s || sk.label === s || sk.name === s);
-      return skill ? skill.label : s;
-    });
+  const handleSendApplication = () => {
+    showToast(`APPLICATION SENT FOR ${proj?.title || 'PROJECT'}!`);
+    setInterestedModalVisible(false);
+    setSelectedApplyRole('');
+    setApplyMessage('');
   };
 
-  // ─── STATUS STYLING ──────────────────────────────────────
+  // Status style helper
   const getStatusStyle = (status, membersCount = 0, maxMembers = 0) => {
     if (status === 'CLOSED') {
       return { bg: '#E5E7EB', color: '#374151', label: 'PROJECT CLOSED' };
@@ -281,67 +279,46 @@ export default function ProjectsScreen({
     return { bg: '#DCFCE7', color: '#166534', label: status?.toUpperCase() || 'RECRUITING' };
   };
 
-  // Category color for skill chips
-  const getSkillColor = (skillId) => {
-    const skill = ALL_SKILLS.find((s) => s.id === skillId || s.label === skillId || s.name === skillId);
-    if (!skill) return '#E5E7EB';
-    const colors = {
-      frontend: COLORS.pillBlue,
-      backend: COLORS.pillYellow,
-      fullstack: COLORS.purplePastel,
-      ai_ml: '#E9D5FF',
-      mobile: COLORS.pillGreen,
-      database: COLORS.orangePastel,
-      devops: '#A5F3FC',
-      design: '#FBCFE8',
-      blockchain: COLORS.pillCoral,
-      languages: '#E5E7EB',
-    };
-    return colors[skill.categoryId] || '#E5E7EB';
-  };
+  const activeProject = projects.find((p) => p.id === activeProjectId);
 
   // ═══════════════════════════════════════════════════════════
   // MODE A: MY PROJECTS LIST
   // ═══════════════════════════════════════════════════════════
   const renderProjectsList = () => (
     <View style={styles.container}>
-      {/* Header */}
+      {/* Top Header Bar */}
       <View style={styles.listHeader}>
         <TouchableOpacity
-          activeOpacity={0.75}
+          activeOpacity={0.8}
           onPress={onBackToDiscover}
-          style={styles.headerBackBtn}
+          style={[styles.headerBackBtn, BRUTAL_SHADOWS.xs]}
+          accessibilityLabel="Back to Discover deck"
         >
           <Text style={styles.headerBackArrow}>←</Text>
         </TouchableOpacity>
 
         <View style={styles.listTitleWrap}>
-          <Text style={styles.listTitle}>MY PROJECTS</Text>
+          <Text style={styles.listTitle}>PROJECTS</Text>
           <DoodleStar size={14} color={COLORS.yellow} style={styles.titleStar} />
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <BrutalButton
+          title="+ NEW"
+          size="sm"
+          variant="primary"
           onPress={() => setCreateModalVisible(true)}
-          style={[styles.newProjectBtn, BRUTAL_SHADOWS.xs]}
-        >
-          <Text style={styles.newProjectBtnText}>+ NEW</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Create new project"
+        />
       </View>
 
-      {/* Toast */}
-      {toastMessage && (
-        <View style={[styles.toastContainer, BRUTAL_SHADOWS.xs]}>
-          <Text style={styles.toastText}>{toastMessage}</Text>
-        </View>
-      )}
+      {/* Global Toast handled by App root */}
 
-      {/* Project Cards List */}
+      {/* Main Scroll Content */}
       <ScrollView
         style={styles.scrollArea}
         contentContainerStyle={[
           styles.listScrollContent,
-          { paddingBottom: Math.max(insets.bottom + 20, 24) },
+          { paddingBottom: 28 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -353,30 +330,46 @@ export default function ProjectsScreen({
           />
         }
       >
+        {/* Active Discovery Indicator Card */}
+        {activeProject && (
+          <View style={[styles.activeProjectCard, BRUTAL_SHADOWS.card]}>
+            <View style={styles.activeProjectHeader}>
+              <View style={styles.activeDiscoveryTag}>
+                <DoodleStar size={12} color={COLORS.ink} style={{ marginRight: 5 }} />
+                <Text style={styles.activeDiscoveryTagText}>ACTIVE FOR DISCOVERY</Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => handleViewProject(activeProject)}
+                style={styles.activeProjectViewBtn}
+              >
+                <Text style={styles.activeProjectViewBtnText}>DETAILS →</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.activeProjectTitle} numberOfLines={1}>
+              {activeProject.title}
+            </Text>
+            <Text style={styles.activeProjectDesc} numberOfLines={1}>
+              Currently finding developer candidates for {activeProject.category || 'this project'}.
+            </Text>
+          </View>
+        )}
+
+        {/* Loading / Empty / List states */}
         {projectsLoading && projects.length === 0 ? (
-          <View style={[styles.emptyCard, BRUTAL_SHADOWS.card]}>
-            <DoodleSparkle size={30} color={COLORS.yellow} style={{ marginBottom: 12 }} />
-            <Text style={styles.emptyTitle}>FETCHING PROJECTS...</Text>
-            <Text style={styles.emptySubtitle}>
-              Connecting to project database...
-            </Text>
-          </View>
+          <EmptyStateCard
+            title="FETCHING PROJECTS..."
+            description="Connecting to your project database..."
+            iconNode={<DoodleSparkle size={36} color={COLORS.yellow} />}
+          />
         ) : projects.length === 0 ? (
-          <View style={[styles.emptyCard, BRUTAL_SHADOWS.card]}>
-            <DoodleCode symbol="</>" bgColor={COLORS.yellowHighlight} color={COLORS.ink} style={{ marginBottom: 12 }} />
-            <Text style={styles.emptyTitle}>NO PROJECTS YET</Text>
-            <DoodleUnderline width={130} color={COLORS.yellow} height={3} style={{ marginBottom: 10 }} />
-            <Text style={styles.emptySubtitle}>
-              Create your first project to start finding team members!
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => setCreateModalVisible(true)}
-              style={[styles.emptyCreateBtn, BRUTAL_SHADOWS.button]}
-            >
-              <Text style={styles.emptyCreateBtnText}>+ CREATE PROJECT</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyStateCard
+            title="No projects created yet"
+            description="Assemble a build squad, define your required engineering stack, and find passionate collaborators aligned with your vision."
+            actionLabel="Create Your First Project"
+            onAction={() => setCreateModalVisible(true)}
+            iconNode={<DoodleCode symbol="</>" bgColor="#FEF3C7" color="#92400E" style={{ alignSelf: 'center' }} />}
+          />
         ) : (
           projects.map((project) => {
             const isOwner = isProjectOwner(project);
@@ -414,7 +407,7 @@ export default function ProjectsScreen({
     const isOwner = isProjectOwner(proj);
     const isClosed = proj?.status === 'CLOSED';
     const isCurrentBookmarked = proj?.id ? savedProjectIds.includes(proj.id) : false;
-    const displaySkills = getDisplaySkills(proj?.techStack);
+    const displaySkills = getSkillLabels(proj?.techStack);
     const currentMembers =
       proj?.membersCount ||
       (Array.isArray(proj?.members) ? proj.members.length : 1);
@@ -423,12 +416,13 @@ export default function ProjectsScreen({
 
     return (
       <View style={styles.container}>
-        {/* Header */}
+        {/* Detail Header Bar */}
         <View style={styles.detailHeaderBar}>
           <TouchableOpacity
-            activeOpacity={0.75}
+            activeOpacity={0.8}
             onPress={() => setViewMode('list')}
-            style={styles.detailHeaderIconBtn}
+            style={[styles.headerBackBtn, BRUTAL_SHADOWS.xs]}
+            accessibilityLabel="Back to projects list"
           >
             <Text style={styles.headerBackArrow}>←</Text>
           </TouchableOpacity>
@@ -444,7 +438,8 @@ export default function ProjectsScreen({
             <TouchableOpacity
               activeOpacity={0.75}
               onPress={() => handleBookmark(proj?.id)}
-              style={styles.detailHeaderIconBtn}
+              style={[styles.detailHeaderIconBtn, BRUTAL_SHADOWS.xs]}
+              accessibilityLabel="Bookmark project"
             >
               <Image
                 source={require('../assets/bookmark.png')}
@@ -458,9 +453,9 @@ export default function ProjectsScreen({
 
             {isOwner && (
               <TouchableOpacity
-                activeOpacity={0.75}
+                activeOpacity={0.8}
                 onPress={() => handleEditProject(proj)}
-                style={styles.detailHeaderIconBtn}
+                style={[styles.detailHeaderIconBtn, styles.detailEditBtn, BRUTAL_SHADOWS.xs]}
                 accessibilityLabel="Edit Project"
               >
                 <Text style={styles.editShortcutText}>EDIT</Text>
@@ -469,18 +464,13 @@ export default function ProjectsScreen({
           </View>
         </View>
 
-        {/* Toast */}
-        {toastMessage && (
-          <View style={[styles.toastContainer, BRUTAL_SHADOWS.xs]}>
-            <Text style={styles.toastText}>{toastMessage}</Text>
-          </View>
-        )}
+        {/* Global Toast handled by App root */}
 
         <ScrollView
           style={styles.scrollArea}
           contentContainerStyle={[
             styles.detailScrollContent,
-            { paddingBottom: Math.max(insets.bottom + 80, 110) },
+            { paddingBottom: 84 },
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -498,7 +488,7 @@ export default function ProjectsScreen({
             />
           }
         >
-          {/* Banner */}
+          {/* Hero Banner Card */}
           <View style={[styles.bannerCard, BRUTAL_SHADOWS.card]}>
             {proj?.title === 'StudySync' ? (
               <Image
@@ -515,9 +505,14 @@ export default function ProjectsScreen({
               />
             ) : (
               <View style={styles.customBannerWrap}>
-                <DoodleCode symbol={proj?.icon || '</>'} bgColor={COLORS.yellowHighlight} color={COLORS.ink} style={styles.bannerCodeBadge} />
+                <DoodleCode
+                  symbol={proj?.icon || '</>'}
+                  bgColor={COLORS.yellowHighlight}
+                  color={COLORS.ink}
+                  style={styles.bannerCodeBadge}
+                />
                 <Text style={styles.customBannerTitle}>{proj?.title}</Text>
-                <Text style={styles.customBannerCategory}>{proj?.category || 'Dev Venture'}</Text>
+                <Text style={styles.customBannerCategory}>{proj?.category || 'DEV VENTURE'}</Text>
               </View>
             )}
 
@@ -531,36 +526,38 @@ export default function ProjectsScreen({
             </View>
           </View>
 
-          {/* Active Discovery Badge / CTA */}
+          {/* Active Discovery Notice / Button */}
           {!isClosed && isSelectedForDiscovery && (
             <View style={[styles.activeDiscoveryNotice, BRUTAL_SHADOWS.xs]}>
               <DoodleStar size={14} color={COLORS.ink} style={{ marginRight: 6 }} />
               <Text style={styles.activeDiscoveryNoticeText}>CURRENTLY ACTIVE FOR DEVELOPER DISCOVERY</Text>
             </View>
           )}
-          {!isClosed && !isSelectedForDiscovery && (
-            <TouchableOpacity
-              activeOpacity={0.8}
+
+          {!isClosed && !isSelectedForDiscovery && isOwner && (
+            <BrutalButton
+              title="SELECT FOR DISCOVERY DECK →"
+              size="md"
+              variant="primary"
+              fullWidth
               onPress={() => {
                 setActiveProjectId(proj.id);
                 showToast(`ACTIVATED ${proj.title} FOR DISCOVERY`);
                 if (onSelectForDiscovery) onSelectForDiscovery();
               }}
-              style={[styles.activateDiscoveryBtn, BRUTAL_SHADOWS.button]}
-            >
-              <Text style={styles.activateDiscoveryBtnText}>SELECT FOR DISCOVERY DECK →</Text>
-            </TouchableOpacity>
+              style={{ marginBottom: SPACING.md }}
+            />
           )}
 
           {/* Meta Stats Row */}
           <View style={styles.projectStatsRow}>
             <View style={[styles.metaStatPill, BRUTAL_SHADOWS.xs]}>
               <Text style={styles.metaStatPillLabel}>CATEGORY</Text>
-              <Text style={styles.metaStatPillValue}>{proj?.category || 'Dev Venture'}</Text>
+              <Text style={styles.metaStatPillValue} numberOfLines={1}>{proj?.category || 'Dev Venture'}</Text>
             </View>
             <View style={[styles.metaStatPill, BRUTAL_SHADOWS.xs]}>
               <Text style={styles.metaStatPillLabel}>DURATION</Text>
-              <Text style={styles.metaStatPillValue}>{proj?.duration || 'Ongoing'}</Text>
+              <Text style={styles.metaStatPillValue} numberOfLines={1}>{proj?.duration || 'Ongoing'}</Text>
             </View>
             <View style={[styles.metaStatPill, BRUTAL_SHADOWS.xs]}>
               <Text style={styles.metaStatPillLabel}>TEAM SIZE</Text>
@@ -570,37 +567,42 @@ export default function ProjectsScreen({
             </View>
           </View>
 
-          {/* Skills Section */}
-          <View style={styles.detailSection}>
+          {/* Required Skills Section */}
+          <View style={[styles.detailSection, BRUTAL_SHADOWS.card]}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeader}>REQUIRED TECH STACK</Text>
-              <DoodleStar size={12} color={COLORS.yellow} />
+              <DoodleStar size={14} color={COLORS.yellow} />
             </View>
             <View style={styles.tagsRow}>
-              {displaySkills.map((skill, i) => {
-                const colorTheme = SKILL_COLORS[i % SKILL_COLORS.length];
-                return (
-                  <View key={i} style={[styles.skillTag, { backgroundColor: colorTheme.bg }]}>
-                    <Text style={styles.skillTagText}>{skill}</Text>
-                  </View>
-                );
-              })}
+              {displaySkills.length > 0 ? (
+                displaySkills.map((skill, i) => (
+                  <SkillTag
+                    key={`${skill}-${i}`}
+                    label={skill}
+                    theme={SKILL_THEMES[i % SKILL_THEMES.length]}
+                    size="md"
+                    shape="pill"
+                  />
+                ))
+              ) : (
+                <Text style={styles.emptyFieldText}>No skills specified</Text>
+              )}
             </View>
           </View>
 
-          {/* Description */}
-          <View style={styles.detailSection}>
+          {/* Project Pitch / Description */}
+          <View style={[styles.detailSection, BRUTAL_SHADOWS.card]}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeader}>PROJECT PITCH</Text>
               <DoodleUnderline width={60} color={COLORS.yellowHighlight} height={2} />
             </View>
             <Text style={styles.descriptionText}>
-              {proj?.description || 'Real-time study rooms for developers to code together, share goals, and stay accountable.'}
+              {proj?.description || 'Collaborative development venture looking for ambitious co-founders.'}
             </Text>
           </View>
 
           {/* Looking For Roles */}
-          <View style={styles.detailSection}>
+          <View style={[styles.detailSection, BRUTAL_SHADOWS.card]}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeader}>ROLES WANTED</Text>
               <DoodleArrow direction="right" size={14} color={COLORS.inkMuted} />
@@ -621,7 +623,7 @@ export default function ProjectsScreen({
 
           {/* Interests */}
           {proj?.interests && proj.interests.length > 0 && (
-            <View style={styles.detailSection}>
+            <View style={[styles.detailSection, BRUTAL_SHADOWS.card]}>
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionHeader}>PROJECT INTERESTS</Text>
               </View>
@@ -637,7 +639,7 @@ export default function ProjectsScreen({
 
           {/* Current Squad */}
           {proj?.members && proj.members.length > 0 && (
-            <View style={styles.detailSection}>
+            <View style={[styles.detailSection, BRUTAL_SHADOWS.card]}>
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionHeader}>CURRENT SQUAD ({proj.members.length})</Text>
               </View>
@@ -660,63 +662,65 @@ export default function ProjectsScreen({
             </View>
           )}
 
-          {/* Detail Action Buttons - Only project owner can edit, close, or delete */}
-          {isOwner ? (
+          {/* Owner Project Actions */}
+          {isOwner && (
             <View style={styles.detailActionCol}>
               <View style={styles.detailActionRow}>
-                <TouchableOpacity
-                  activeOpacity={0.85}
+                <BrutalButton
+                  title="EDIT PROJECT"
+                  size="md"
+                  variant="secondary"
                   onPress={() => handleEditProject(proj)}
-                  style={[styles.detailActionBtn, styles.detailActionEdit, BRUTAL_SHADOWS.xs]}
-                >
-                  <Text style={styles.detailActionBtnText}>EDIT PROJECT</Text>
-                </TouchableOpacity>
+                  style={styles.detailActionBtnFlex}
+                />
 
                 {!isClosed ? (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
+                  <BrutalButton
+                    title="CLOSE PROJECT"
+                    size="md"
+                    variant="destructive"
                     onPress={() => handleCloseProject(proj.id)}
-                    style={[styles.detailActionBtn, styles.detailActionClose, BRUTAL_SHADOWS.xs]}
-                  >
-                    <Text style={styles.detailActionCloseText}>CLOSE PROJECT</Text>
-                  </TouchableOpacity>
+                    style={styles.detailActionBtnFlex}
+                  />
                 ) : (
-                  <View style={[styles.detailActionBtn, styles.detailActionClosed]}>
+                  <View style={styles.detailActionClosed}>
                     <Text style={styles.detailActionClosedText}>PROJECT CLOSED</Text>
                   </View>
                 )}
               </View>
 
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <BrutalButton
+                title="DELETE PROJECT"
+                size="md"
+                variant="destructive"
+                fullWidth
                 onPress={() => handleDeleteProject(proj.id)}
-                style={[styles.detailDeleteBtn, BRUTAL_SHADOWS.xs]}
-              >
-                <Text style={styles.detailDeleteBtnText}>DELETE PROJECT</Text>
-              </TouchableOpacity>
+              />
             </View>
-          ) : null}
+          )}
         </ScrollView>
 
-        {/* Floating Action Button (Owners find teammates; Non-owners apply to join) */}
+        {/* Floating Bottom CTA bar */}
         {!isClosed && (
-          <View style={[styles.bottomCtaContainer, { bottom: Math.max(insets.bottom + 8, 20) }]}>
+          <View style={[styles.bottomCtaContainer, { bottom: 14 }]}>
             {isOwner ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <BrutalButton
+                title="FIND TEAMMATES ON DISCOVER"
+                size="lg"
+                variant="primary"
+                fullWidth
                 onPress={() => handleFindMembers(proj)}
-                style={[styles.interestedBtn, BRUTAL_SHADOWS.button]}
-              >
-                <Text style={styles.interestedBtnText}>FIND TEAMMATES ON DISCOVER</Text>
-              </TouchableOpacity>
+                accessibilityLabel="Find teammates on discover deck"
+              />
             ) : (
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <BrutalButton
+                title="I'M INTERESTED IN THIS PROJECT"
+                size="lg"
+                variant="primary"
+                fullWidth
                 onPress={() => setInterestedModalVisible(true)}
-                style={[styles.interestedBtn, BRUTAL_SHADOWS.button]}
-              >
-                <Text style={styles.interestedBtnText}>I'M INTERESTED IN THIS PROJECT</Text>
-              </TouchableOpacity>
+                accessibilityLabel="Express interest in this project"
+              />
             )}
           </View>
         )}
@@ -725,13 +729,13 @@ export default function ProjectsScreen({
   };
 
   // ═══════════════════════════════════════════════════════════
-  // MAIN RENDER
+  // MAIN COMPONENT RENDER
   // ═══════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
       {viewMode === 'list' ? renderProjectsList() : renderProjectDetail()}
 
-      {/* CREATE PROJECT FORM (3-step) - loaded lazily on demand */}
+      {/* CREATE PROJECT WIZARD MODAL */}
       {createModalVisible && (
         <React.Suspense fallback={null}>
           <CreateProjectForm
@@ -743,7 +747,7 @@ export default function ProjectsScreen({
         </React.Suspense>
       )}
 
-      {/* EDIT PROJECT FORM (3-step, pre-filled) - loaded lazily on demand */}
+      {/* EDIT PROJECT WIZARD MODAL */}
       {editModalVisible && (
         <React.Suspense fallback={null}>
           <CreateProjectForm
@@ -760,108 +764,134 @@ export default function ProjectsScreen({
       )}
 
       {/* CLOSE PROJECT CONFIRMATION MODAL */}
-      <Modal
+      <BrutalModal
         visible={closeConfirmVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCloseConfirmVisible(false)}
-      >
-        <View style={modalBackdropStyle}>
-          <View style={[styles.confirmCard, BRUTAL_SHADOWS.modal]}>
-            <ComicBadge text="CLOSE PROJECT?" color={COLORS.pillCoral} textColor="#000" size="md" />
-            <Text style={styles.confirmTitle}>Are you sure?</Text>
-            <Text style={styles.confirmSubtitle}>
-              Closing this project will stop new member recruitment. The project will remain saved and you can still view and edit its details.
-            </Text>
-
-            <View style={styles.confirmBtnRow}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => !isClosing && setCloseConfirmVisible(false)}
-                disabled={isClosing}
-                style={[styles.confirmCancelBtn, BRUTAL_SHADOWS.xs, isClosing && { opacity: 0.5 }]}
-              >
-                <Text style={styles.confirmCancelText}>CANCEL</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={confirmCloseProject}
-                disabled={isClosing}
-                style={[styles.confirmCloseBtn, BRUTAL_SHADOWS.xs, isClosing && { opacity: 0.6 }]}
-              >
-                <Text style={styles.confirmCloseText}>{isClosing ? 'CLOSING...' : 'CLOSE IT'}</Text>
-              </TouchableOpacity>
-            </View>
+        onClose={() => !isClosing && setCloseConfirmVisible(false)}
+        type="dialog"
+        title="CLOSE RECRUITMENT?"
+        subtitle="Closing this project will stop new developer discovery and applications. The project remains saved in your portfolio and can be reopened later."
+        titleIcon={<DoodleCode symbol="</>" bgColor={COLORS.pillCoral} color={COLORS.ink} />}
+        footerNode={
+          <View style={styles.modalBtnRow}>
+            <BrutalButton
+              title="CANCEL"
+              size="md"
+              variant="secondary"
+              onPress={() => !isClosing && setCloseConfirmVisible(false)}
+              disabled={isClosing}
+              style={{ flex: 1 }}
+            />
+            <BrutalButton
+              title="CLOSE IT"
+              size="md"
+              variant="destructive"
+              loading={isClosing}
+              onPress={confirmCloseProject}
+              style={{ flex: 1 }}
+            />
           </View>
-        </View>
-      </Modal>
+        }
+      />
 
       {/* DELETE PROJECT CONFIRMATION MODAL */}
-      <Modal
+      <BrutalModal
         visible={deleteConfirmVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => !isDeleting && setDeleteConfirmVisible(false)}
-      >
-        <View style={modalBackdropStyle}>
-          <View style={[styles.confirmCard, BRUTAL_SHADOWS.modal]}>
-            <ComicBadge text="DELETE PROJECT?" color="#FEE2E2" textColor="#DC2626" size="md" />
-            <Text style={styles.confirmTitle}>Delete this project?</Text>
-            <Text style={styles.confirmSubtitle}>
-              This action cannot be undone. All project details, invitations, and team matches associated with this project will be permanently removed.
-            </Text>
-
-            <View style={styles.confirmBtnRow}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => {
-                  if (!isDeleting) {
-                    setDeleteConfirmVisible(false);
-                    setDeleteTargetId(null);
-                  }
-                }}
-                disabled={isDeleting}
-                style={[styles.confirmCancelBtn, BRUTAL_SHADOWS.xs, isDeleting && { opacity: 0.5 }]}
-              >
-                <Text style={styles.confirmCancelText}>CANCEL</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={confirmDeleteProject}
-                disabled={isDeleting}
-                style={[styles.confirmDeleteBtn, BRUTAL_SHADOWS.xs, isDeleting && { opacity: 0.6 }]}
-              >
-                <Text style={styles.confirmDeleteText}>{isDeleting ? 'DELETING...' : 'YES, DELETE'}</Text>
-              </TouchableOpacity>
-            </View>
+        onClose={() => !isDeleting && setDeleteConfirmVisible(false)}
+        type="dialog"
+        title="DELETE PROJECT?"
+        subtitle="This action cannot be undone. All project details, invitations, and squad assignments will be permanently removed."
+        titleIcon={<DoodleCross size={18} color={COLORS.redDanger} />}
+        footerNode={
+          <View style={styles.modalBtnRow}>
+            <BrutalButton
+              title="CANCEL"
+              size="md"
+              variant="secondary"
+              onPress={() => !isDeleting && setDeleteConfirmVisible(false)}
+              disabled={isDeleting}
+              style={{ flex: 1 }}
+            />
+            <BrutalButton
+              title="DELETE"
+              size="md"
+              variant="destructive"
+              loading={isDeleting}
+              onPress={confirmDeleteProject}
+              style={{ flex: 1 }}
+            />
           </View>
-        </View>
-      </Modal>
+        }
+      />
 
-      {/* APPLICATION CONFIRMATION MODAL (detail view) */}
-      <Modal
+      {/* EXPRESS INTEREST APPLICATION MODAL */}
+      <BrutalModal
         visible={interestedModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setInterestedModalVisible(false)}
-      >
-        <View style={modalBackdropStyle}>
-          <View style={[styles.confirmCard, BRUTAL_SHADOWS.modal]}>
-            <ComicBadge text="APPLICATION FILED!" color={COLORS.yellow} textColor="#000" rotate="-3deg" size="md" />
-            <Text style={styles.confirmTitle}>{proj?.title} Squad</Text>
-            <Text style={styles.confirmSubtitle}>
-              You signaled interest to join {proj?.title}! The squad leads have been notified and you will receive a direct invitation response in Matches.
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.85}
+        onClose={() => setInterestedModalVisible(false)}
+        type="dialog"
+        title="EXPRESS INTEREST"
+        subtitle={`Signal your interest to join ${proj?.title || 'this project'}. The team creator will receive your profile directly.`}
+        titleIcon={<DoodleStar size={18} color={COLORS.yellow} />}
+        footerNode={
+          <View style={styles.modalBtnRow}>
+            <BrutalButton
+              title="CANCEL"
+              size="md"
+              variant="secondary"
               onPress={() => setInterestedModalVisible(false)}
-              style={[styles.confirmAwesomeBtn, BRUTAL_SHADOWS.button]}
-            >
-              <Text style={styles.confirmAwesomeText}>AWESOME!</Text>
-            </TouchableOpacity>
+              style={{ flex: 1 }}
+            />
+            <BrutalButton
+              title="SUBMIT"
+              size="md"
+              variant="primary"
+              onPress={handleSendApplication}
+              style={{ flex: 1 }}
+            />
           </View>
+        }
+      >
+        <View style={styles.applyModalContent}>
+          {proj?.wantedRoles && proj.wantedRoles.length > 0 && (
+            <View style={styles.applyFieldGroup}>
+              <Text style={styles.applyFieldLabel}>SELECT TARGET ROLE:</Text>
+              <View style={styles.applyRolesRow}>
+                {proj.wantedRoles.map((role) => {
+                  const isSelected = selectedApplyRole === role;
+                  return (
+                    <TouchableOpacity
+                      key={role}
+                      activeOpacity={0.8}
+                      onPress={() => setSelectedApplyRole(isSelected ? '' : role)}
+                      style={[
+                        styles.applyRoleChip,
+                        isSelected && styles.applyRoleChipActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.applyRoleChipText,
+                          isSelected && styles.applyRoleChipTextActive,
+                        ]}
+                      >
+                        {role}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          <BrutalInput
+            label="QUICK PITCH / NOTE (OPTIONAL)"
+            placeholder="Introduce yourself or mention why you'd be a great match..."
+            value={applyMessage}
+            onChangeText={setApplyMessage}
+            multiline
+            numberOfLines={3}
+          />
         </View>
-      </Modal>
+      </BrutalModal>
     </View>
   );
 }
@@ -870,7 +900,7 @@ export default function ProjectsScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent',
+    backgroundColor: COLORS.canvas,
   },
 
   // ─── LIST VIEW HEADER ────────────────────────────────────
@@ -878,16 +908,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    backgroundColor: COLORS.canvas,
   },
   headerBackBtn: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 17,
+    borderRadius: BORDER_RADIUS.sm,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
@@ -903,48 +934,80 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   listTitle: {
-    fontSize: 18,
+    fontSize: FONTS.lg,
     fontWeight: '900',
     color: COLORS.ink,
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
   titleStar: {
     position: 'absolute',
     top: -6,
-    right: -14,
+    right: -16,
   },
-  newProjectBtn: {
-    backgroundColor: COLORS.yellow,
+
+  // ─── ACTIVE PROJECT CARD ─────────────────────────────────
+  activeProjectCard: {
+    backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    borderRadius: BORDER_RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
   },
-  newProjectBtnText: {
-    fontSize: 11,
+  activeProjectHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.xs,
+  },
+  activeDiscoveryTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.btnYellow,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  activeDiscoveryTagText: {
+    fontSize: 9,
     fontWeight: '900',
     color: COLORS.ink,
     letterSpacing: 0.5,
+  },
+  activeProjectViewBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  activeProjectViewBtnText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: COLORS.ink,
+  },
+  activeProjectTitle: {
+    fontSize: FONTS.md,
+    fontWeight: '900',
+    color: COLORS.ink,
+    marginBottom: 2,
+  },
+  activeProjectDesc: {
+    fontSize: FONTS.xs + 1,
+    fontWeight: '600',
+    color: COLORS.textMuted,
   },
 
   // ─── TOAST ───────────────────────────────────────────────
   toastContainer: {
     position: 'absolute',
-    top: 55,
+    top: 56,
     alignSelf: 'center',
     zIndex: 999,
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    paddingHorizontal: 16,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: SPACING.md,
     paddingVertical: 6,
   },
   toastText: {
@@ -958,61 +1021,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listScrollContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-    paddingTop: 8,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.xs,
   },
   detailScrollContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 110,
-    paddingTop: 8,
-  },
-
-  // ─── EMPTY STATE ─────────────────────────────────────────
-  emptyCard: {
-    backgroundColor: COLORS.white,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 18,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 26,
-    padding: 28,
-    alignItems: 'center',
-    marginTop: 36,
-    marginBottom: 36,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.ink,
-    marginBottom: 6,
-    letterSpacing: 0.3,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    marginBottom: 16,
-    lineHeight: 18,
-  },
-  emptyCreateBtn: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    paddingHorizontal: 22,
-    paddingVertical: 10,
-  },
-  emptyCreateBtnText: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.xs,
   },
 
   // ─── DETAIL VIEW HEADER ──────────────────────────────────
@@ -1020,19 +1034,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    backgroundColor: COLORS.canvas,
   },
   detailHeaderIconBtn: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderRadius: 17,
+    borderRadius: BORDER_RADIUS.sm,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  detailEditBtn: {
+    backgroundColor: COLORS.cardCream,
   },
   headerProjectBadge: {
     flexDirection: 'row',
@@ -1040,12 +1058,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     maxWidth: 180,
     gap: 6,
   },
@@ -1069,7 +1084,7 @@ const styles = StyleSheet.create({
     height: 18,
   },
   headerBookmarkInactive: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   editShortcutText: {
     fontSize: 10,
@@ -1081,15 +1096,12 @@ const styles = StyleSheet.create({
   bannerCard: {
     width: '100%',
     height: 190,
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 16,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 24,
+    borderRadius: BORDER_RADIUS.card,
     overflow: 'hidden',
     backgroundColor: COLORS.creamDark,
-    marginBottom: 14,
+    marginBottom: SPACING.md,
     position: 'relative',
   },
   bannerImage: {
@@ -1100,7 +1112,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: SPACING.md,
   },
   bannerCodeBadge: {
     marginBottom: 8,
@@ -1112,10 +1124,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   customBannerCategory: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     color: COLORS.textMuted,
     marginTop: 4,
+    letterSpacing: 0.5,
   },
   bannerStatusOverlay: {
     position: 'absolute',
@@ -1125,10 +1138,7 @@ const styles = StyleSheet.create({
   statusBadgeOverlay: {
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 12,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -1143,38 +1153,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.yellow,
+    backgroundColor: COLORS.btnYellow,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
+    borderRadius: BORDER_RADIUS.pill,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    marginBottom: 14,
+    marginBottom: SPACING.md,
   },
   activeDiscoveryNoticeText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  activateDiscoveryBtn: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  activateDiscoveryBtnText: {
-    fontSize: 12,
     fontWeight: '900',
     color: COLORS.ink,
     letterSpacing: 0.5,
@@ -1184,17 +1172,14 @@ const styles = StyleSheet.create({
   projectStatsRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: SPACING.md,
   },
   metaStatPill: {
     flex: 1,
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
+    borderRadius: BORDER_RADIUS.sm,
     paddingVertical: 8,
     paddingHorizontal: 8,
     alignItems: 'center',
@@ -1217,18 +1202,15 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 2,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    padding: 14,
-    marginBottom: 12,
+    borderRadius: BORDER_RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: SPACING.sm,
   },
   sectionHeader: {
     fontSize: 12,
@@ -1241,24 +1223,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
   },
-  skillTag: {
-    borderWidth: 1.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 7,
-    borderBottomRightRadius: 11,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  skillTagText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
   descriptionText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: FONTS.sm,
+    fontWeight: '600',
     color: COLORS.textSecondary,
     lineHeight: 20,
   },
@@ -1272,13 +1239,10 @@ const styles = StyleSheet.create({
   roleTagCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 12,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -1307,13 +1271,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   interestTag: {
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 10,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -1332,13 +1293,10 @@ const styles = StyleSheet.create({
   squadMemberPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.creamLight,
+    backgroundColor: COLORS.cardCream,
     borderWidth: 1.5,
     borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 14,
+    borderRadius: BORDER_RADIUS.pill,
     paddingHorizontal: 8,
     paddingVertical: 4,
     gap: 6,
@@ -1370,44 +1328,27 @@ const styles = StyleSheet.create({
   },
 
   // ─── DETAIL ACTIONS ROW ──────────────────────────────────
+  detailActionCol: {
+    gap: 10,
+    marginTop: 4,
+    marginBottom: SPACING.lg,
+  },
   detailActionRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 6,
   },
-  detailActionBtn: {
+  detailActionBtnFlex: {
     flex: 1,
-    height: 42,
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  detailActionEdit: {
-    backgroundColor: COLORS.white,
-  },
-  detailActionBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  detailActionClose: {
-    backgroundColor: COLORS.pillCoral,
-  },
-  detailActionCloseText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.coral,
-    letterSpacing: 0.5,
   },
   detailActionClosed: {
-    backgroundColor: COLORS.creamDark,
+    flex: 1,
+    height: 48,
+    backgroundColor: COLORS.cardCream,
+    borderWidth: 2,
     borderColor: COLORS.borderMuted,
+    borderRadius: BORDER_RADIUS.button,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   detailActionClosedText: {
     fontSize: 12,
@@ -1419,165 +1360,52 @@ const styles = StyleSheet.create({
   // ─── FLOATING CTA ────────────────────────────────────────
   bottomCtaContainer: {
     position: 'absolute',
-    bottom: 20,
-    left: 16,
-    right: 16,
-  },
-  interestedBtn: {
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 14,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 20,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  interestedBtnText: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
+    left: SPACING.md,
+    right: SPACING.md,
   },
 
-  // ─── MODAL STYLES ────────────────────────────────────────
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  confirmCard: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: COLORS.cream,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 18,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 26,
-    borderWidth: 3,
-    borderColor: COLORS.ink,
-    padding: 22,
-    alignItems: 'center',
-  },
-  confirmTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.ink,
-    marginTop: 10,
-    marginBottom: 6,
-  },
-  confirmSubtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginBottom: 18,
-    lineHeight: 18,
-  },
-  confirmBtnRow: {
+  // ─── MODAL INNER ELEMENTS ────────────────────────────────
+  modalBtnRow: {
     flexDirection: 'row',
     gap: 10,
     width: '100%',
   },
-  confirmCancelBtn: {
-    flex: 1,
-    height: 40,
-    backgroundColor: COLORS.white,
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
+  applyModalContent: {
+    width: '100%',
   },
-  confirmCancelText: {
-    fontSize: 12,
+  applyFieldGroup: {
+    marginBottom: SPACING.md,
+  },
+  applyFieldLabel: {
+    fontSize: 10,
     fontWeight: '900',
+    color: COLORS.textMuted,
+    letterSpacing: 0.5,
+    marginBottom: 6,
+  },
+  applyRolesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  applyRoleChip: {
+    backgroundColor: COLORS.cardCream,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    borderRadius: BORDER_RADIUS.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  applyRoleChipActive: {
+    backgroundColor: COLORS.btnYellow,
+    borderColor: COLORS.ink,
+  },
+  applyRoleChipText: {
+    fontSize: 11,
+    fontWeight: '800',
     color: COLORS.ink,
   },
-  confirmCloseBtn: {
-    flex: 1,
-    height: 40,
-    backgroundColor: COLORS.pillCoral,
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmCloseText: {
-    fontSize: 12,
+  applyRoleChipTextActive: {
     fontWeight: '900',
-    color: COLORS.coral,
-  },
-  confirmAwesomeBtn: {
-    width: '100%',
-    height: 42,
-    backgroundColor: COLORS.yellow,
-    borderWidth: 2.5,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  confirmAwesomeText: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  detailActionCol: {
-    gap: 10,
-    marginTop: 6,
-  },
-  detailDeleteBtn: {
-    width: '100%',
-    height: 42,
-    backgroundColor: '#FEE2E2',
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  detailDeleteBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#DC2626',
-    letterSpacing: 0.5,
-  },
-  confirmDeleteBtn: {
-    flex: 1,
-    height: 40,
-    backgroundColor: '#DC2626',
-    borderWidth: 2,
-    borderColor: COLORS.ink,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 10,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmDeleteText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: COLORS.white,
   },
 });

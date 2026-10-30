@@ -8,14 +8,15 @@ import {
   Text,
   Platform,
 } from 'react-native';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { Video, ResizeMode } from 'expo-av';
 import { Asset } from 'expo-asset';
 
 const SPLASH_DURATION_MS = 3500; // Plays for ~3.5 seconds (in 3-4s range)
 const FADE_DURATION_MS = 350; // Smooth transition fade-out
 
 /**
- * Native Video Splash Screen for DevDate (iOS & Android).
+ * Universal Video Splash Screen for DevDate (Expo Go, Dev Clients, iOS & Android).
+ * Uses expo-av which is built directly into Expo Go.
  * Plays assets/DevDate_portrait_splash_5s.mp4 for 3-4 seconds,
  * then smoothly fades out into the main application.
  */
@@ -23,25 +24,9 @@ export default function VideoSplashScreen({ onFinish }) {
   const [hasFinished, setHasFinished] = useState(false);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const finishedRef = useRef(false);
+  const videoRef = useRef(null);
 
-  const videoSource = require('../assets/DevDate_portrait_splash_5s.mp4');
-
-  // Check if asset is already cached locally on device
-  let initialSource = videoSource;
-  try {
-    const asset = Asset.fromModule(videoSource);
-    if (asset?.localUri) {
-      initialSource = { uri: asset.localUri };
-    } else if (typeof videoSource === 'number') {
-      initialSource = { assetId: videoSource, useCaching: true };
-    }
-  } catch (e) {}
-
-  const player = useVideoPlayer(initialSource, (p) => {
-    p.loop = false;
-    p.muted = false;
-    p.play();
-  });
+  const videoSource = require('../assets/splash.mp4');
 
   const finishSplash = () => {
     if (finishedRef.current) return;
@@ -53,10 +38,10 @@ export default function VideoSplashScreen({ onFinish }) {
       useNativeDriver: Platform.OS !== 'web',
     }).start(() => {
       try {
-        if (player) {
-          player.pause();
+        if (videoRef.current) {
+          videoRef.current.pauseAsync();
         }
-      } catch (e) {}
+      } catch (e) { }
       setHasFinished(true);
       if (onFinish) onFinish();
     });
@@ -72,15 +57,7 @@ export default function VideoSplashScreen({ onFinish }) {
         if (!asset.localUri) {
           await asset.downloadAsync();
         }
-        if (isMounted && asset.localUri && player) {
-          if (typeof player.replaceAsync === 'function') {
-            await player.replaceAsync({ uri: asset.localUri });
-          } else if (typeof player.replace === 'function') {
-            player.replace({ uri: asset.localUri });
-          }
-          player.play();
-        }
-      } catch (e) {}
+      } catch (e) { }
     })();
 
     // Auto-dismiss after 3.5 seconds (plays 3-4 seconds as requested)
@@ -94,7 +71,7 @@ export default function VideoSplashScreen({ onFinish }) {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [player]);
+  }, []);
 
   if (hasFinished) return null;
 
@@ -106,11 +83,16 @@ export default function VideoSplashScreen({ onFinish }) {
         onPress={finishSplash}
         style={styles.touchable}
       >
-        <VideoView
-          player={player}
+        <Video
+          ref={videoRef}
+          source={videoSource}
           style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          nativeControls={false}
+          resizeMode={ResizeMode.COVER}
+          shouldPlay
+          isLooping={false}
+          isMuted={false}
+          useNativeControls={false}
+          onError={() => finishSplash()}
         />
         {/* Subtle tap to skip pill */}
         <View style={styles.skipPill}>
@@ -124,7 +106,7 @@ export default function VideoSplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#FAF6EB',
+    backgroundColor: '#FFFDF1',
     zIndex: 99999,
   },
   touchable: {

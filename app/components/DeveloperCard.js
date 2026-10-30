@@ -1,128 +1,284 @@
-import React from 'react';
-import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity } from 'react-native';
-import { COLORS, BORDER_RADIUS, BORDERS, BRUTAL_SHADOWS } from '../styles/theme';
-import { DoodleStar, DoodleSparkle, DoodleUnderline, DoodleCode, DoodleArrow } from './DoodleElements';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  Platform,
+} from 'react-native';
 
-const { width } = Dimensions.get('window');
-
-// Rotating accent colors for skill chips — consistent system, not random
-const SKILL_COLORS = [
-  { bg: COLORS.pillBlue, border: COLORS.pillBlueBorder },
-  { bg: COLORS.pillYellow, border: COLORS.pillYellowBorder },
-  { bg: COLORS.pillGreen, border: COLORS.pillGreenBorder },
-  { bg: COLORS.purplePastel, border: COLORS.purple },
-  { bg: COLORS.pillCoral, border: COLORS.pillCoralBorder },
-  { bg: COLORS.orangePastel, border: COLORS.orange },
+// Pastel themes for CORE TOOLKIT skill chips strictly matching Screenshot 2
+const TOOLKIT_THEMES = [
+  { bg: '#EFF6FF', text: '#2563EB', border: '#DBEAFE' }, // Blue
+  { bg: '#DCFCE7', text: '#15803D', border: '#BBF7D0' }, // Mint Green
+  { bg: '#F3E8FF', text: '#7E22CE', border: '#E9D5FF' }, // Purple
+  { bg: '#FEE2E2', text: '#B91C1C', border: '#FECACA' }, // Coral
 ];
 
-export default function DeveloperCard({ developer, onPress }) {
+// Pure React Native Location Pin Vector
+function LocationPinIcon({ size = 12, color = '#3B82F6' }) {
+  return (
+    <View style={{ width: size, height: size * 1.2, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size * 0.8,
+          height: size * 0.8,
+          borderRadius: (size * 0.8) / 2,
+          borderWidth: 1.5,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: size * 0.28,
+            height: size * 0.28,
+            borderRadius: (size * 0.28) / 2,
+            backgroundColor: color,
+          }}
+        />
+      </View>
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: size * 0.2,
+          borderRightWidth: size * 0.2,
+          borderTopWidth: size * 0.35,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderTopColor: color,
+          marginTop: -1,
+        }}
+      />
+    </View>
+  );
+}
+
+// Pure React Native Sparkle Icon
+function SparkleIcon({ size = 14, color = '#7C3AED' }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          position: 'absolute',
+          width: size * 0.32,
+          height: size,
+          backgroundColor: color,
+          borderRadius: size * 0.16,
+          transform: [{ scaleX: 0.5 }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          width: size,
+          height: size * 0.32,
+          backgroundColor: color,
+          borderRadius: size * 0.16,
+          transform: [{ scaleY: 0.5 }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          width: size * 0.45,
+          height: size * 0.45,
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }],
+          borderRadius: 2,
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * DeveloperCard — Modern Warm Pastel Discovery Candidate Card
+ * Conforms to DevDate - Discover (Screenshot 2 layout and styling reference).
+ * Completely database-driven: uses each developer's actual fields from backend/AppContext.
+ * Renders each candidate's actual avatar inside the circular golden frame.
+ * ZERO Unicode emojis. ZERO hardcoded candidate names or mock profiles.
+ */
+function DeveloperCard({ developer, onPress }) {
   if (!developer) return null;
 
-  const [imgError, setImgError] = React.useState(false);
+  const [imgError, setImgError] = useState(false);
 
-  const CardWrapper = onPress ? TouchableOpacity : View;
-  const wrapperProps = onPress ? { activeOpacity: 0.92, onPress } : {};
+  // Strip any legacy hardcoded background color from DiceBear avatars to keep transparent PNG
+  const avatarSourceUri = React.useMemo(() => {
+    if (!developer?.avatar) return null;
+    if (typeof developer.avatar === 'string' && developer.avatar.includes('api.dicebear.com')) {
+      try {
+        const u = new URL(developer.avatar);
+        u.searchParams.delete('backgroundColor');
+        return u.toString();
+      } catch (e) {
+        return developer.avatar.replace(/([?&])backgroundColor=[^&]*(&|$)/, '$1').replace(/[?&]$/, '');
+      }
+    }
+    return developer.avatar;
+  }, [developer?.avatar]);
+
+  // Reset image error state whenever candidate changes
+  useEffect(() => {
+    setImgError(false);
+  }, [developer?.id, developer?.avatar]);
+
+  const CardWrapper = typeof onPress === 'function' ? TouchableOpacity : View;
+  const wrapperProps = typeof onPress === 'function'
+    ? {
+        activeOpacity: 0.94,
+        onPress,
+        accessibilityRole: 'button',
+        accessibilityLabel: `View profile for ${developer.name || 'developer'}${developer.role ? `, ${developer.role}` : ''}`,
+      }
+    : {
+        accessibilityRole: 'summary',
+      };
+
+  const nameDisplay = developer.age
+    ? `${developer.name || 'Developer'}, ${developer.age}`
+    : (developer.name || 'Developer');
+
+  const bioDisplay = developer.bio || developer.introduction || '';
+  const skillsList = Array.isArray(developer.skills) ? developer.skills : [];
+  const interestsList = Array.isArray(developer.interests) ? developer.interests : [];
 
   return (
-    <CardWrapper {...wrapperProps} style={[styles.cardContainer, BRUTAL_SHADOWS.card]}>
-      {/* 1. TOP IMAGE / AVATAR AREA */}
-      <View style={styles.imageContainer}>
-        {/* Match Percentage Sticker */}
-        {developer.matchScore ? (
-          <View style={styles.cardMatchBadge}>
-            <DoodleSparkle size={10} color={COLORS.ink} style={{ marginRight: 4 }} />
-            <Text style={styles.cardMatchBadgeText}>{developer.matchScore}% MATCH</Text>
-          </View>
-        ) : null}
+    <CardWrapper {...wrapperProps} style={styles.cardContainer}>
+      {/* 1. TOP DECORATIVE PASTEL BANNER & DYNAMIC AVATAR */}
+      <View style={styles.bannerContainer}>
+        {/* Soft pastel decorative shapes strictly matching Screenshot 2 */}
+        <View style={styles.mintCircle} />
+        <View style={styles.yellowCircle} />
+        <View style={styles.pinkWave} />
+        <View style={styles.peachCircle} />
+        <View style={styles.tealBottomCurve} />
 
-        <View style={styles.customImageWrap}>
-          {!imgError && developer.avatar ? (
-            <Image
-              source={{ uri: developer.avatar }}
-              style={styles.cardImage}
-              onError={() => setImgError(true)}
-            />
-          ) : (
-            <View style={[styles.cardImage, styles.cardFallbackImage]}>
-              {/* Doodle circle frame behind initial */}
-              <View style={styles.fallbackCircle}>
-                <Text style={styles.cardFallbackInitial}>
-                  {developer.name?.charAt(0)?.toUpperCase() || 'D'}
+        {/* Centered Circular Avatar Frame with Golden Ring */}
+        <View style={styles.avatarOuterRing}>
+          <View style={styles.avatarInnerFrame}>
+            {!imgError && avatarSourceUri ? (
+              <Image
+                source={{ uri: avatarSourceUri }}
+                style={styles.avatarImage}
+                resizeMode="contain"
+                onError={() => setImgError(true)}
+              />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <Text style={styles.avatarFallbackInitial}>
+                  {(developer.name || 'D').charAt(0).toUpperCase()}
                 </Text>
               </View>
-              {/* Corner doodle accent */}
-              <View style={styles.fallbackDoodleAccent}>
-                <DoodleCode symbol="</>" color="rgba(24,24,27,0.12)" bgColor="transparent" />
+            )}
+          </View>
+
+          {/* Green Online Status Indicator Dot */}
+          <View style={styles.onlineBadgeDot} />
+        </View>
+
+        {/* Metadata Badges Floating in Banner Area (Dynamic) */}
+        {(developer.matchScore != null || Boolean(developer.location)) && (
+          <View style={styles.bannerMetaRow}>
+            {developer.matchScore != null && (
+              <View style={styles.matchPill}>
+                <View style={styles.matchRedDot} />
+                <Text style={styles.matchPillText}>{developer.matchScore}% Match</Text>
               </View>
-            </View>
-          )}
-          {developer.sticker && (
-            <View style={styles.customStickyNote}>
-              <Text style={styles.customStickyText}>{developer.sticker}</Text>
-            </View>
-          )}
-          <View style={styles.deckCounter}>
-            <DoodleStar size={8} color={COLORS.white} style={{ marginRight: 4 }} />
-            <Text style={styles.deckCounterText}>TOP MATCH</Text>
+            )}
+
+            {Boolean(developer.location) && (
+              <View style={styles.remotePill}>
+                <LocationPinIcon size={11} color="#3B82F6" />
+                <Text style={styles.remotePillText}>{developer.location}</Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+
+      {/* 2. CARD BODY CONTENT (Database-Driven) */}
+      <View style={styles.cardBody}>
+        {/* Name Row + Verified Badge */}
+        <View style={styles.nameRow}>
+          <Text style={styles.nameText} numberOfLines={1}>
+            {nameDisplay}
+          </Text>
+
+          {/* Verified Badge */}
+          <View style={styles.verifiedBadge}>
+            <Text style={styles.verifiedGlyph}>✓</Text>
           </View>
         </View>
 
-        {/* Decorative doodle sparkle on image corner */}
-        <View style={styles.imageDoodleAccent}>
-          <DoodleStar size={12} color={COLORS.yellow} />
-        </View>
-      </View>
+        {/* Developer Role (if provided) */}
+        {Boolean(developer.role) && (
+          <Text style={styles.roleText}>{developer.role}</Text>
+        )}
 
-      {/* 2. CARD BODY */}
-      <View style={styles.cardBody}>
-        {/* Name with Green Online Indicator Dot */}
-        <View style={styles.nameRow}>
-          <Text style={styles.devName}>
-            {developer.age ? `${developer.name}, ${developer.age}` : developer.name}
+        {/* Bio Description Paragraph (Actual candidate bio) */}
+        {Boolean(bioDisplay) && (
+          <Text style={styles.bioText}>
+            {bioDisplay}
           </Text>
-          <View style={styles.onlineDot} />
-        </View>
+        )}
 
-        {/* Hand-drawn underline under name */}
-        <DoodleUnderline width={80} height={3} color={COLORS.yellow} style={{ marginBottom: 4 }} />
+        {/* Core Toolkit Heading & Dynamic Skill Chips */}
+        {skillsList.length > 0 && (
+          <View style={styles.toolkitSection}>
+            <Text style={styles.toolkitHeader}>CORE TOOLKIT</Text>
+            <View style={styles.toolkitRow}>
+              {skillsList.slice(0, 6).map((skill, idx) => {
+                const skillName = typeof skill === 'string' ? skill : skill.name || skill.label || '';
+                if (!skillName) return null;
+                const theme = TOOLKIT_THEMES[idx % TOOLKIT_THEMES.length];
+                return (
+                  <View
+                    key={`${skillName}-${idx}`}
+                    style={[styles.skillChip, { backgroundColor: theme.bg, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.skillChipText, { color: theme.text }]}>
+                      {skillName}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
-        {/* Developer Role with code tag prefix */}
-        <View style={styles.roleRow}>
-          <DoodleCode symbol="</>" color={COLORS.textMuted} bgColor="transparent" style={styles.roleCodeTag} />
-          <Text style={styles.devRole}>{developer.role}</Text>
-        </View>
-
-        {/* Location */}
-        <View style={styles.locationRow}>
-          <DoodleArrow direction="right" size={12} color={COLORS.textLight} style={{ marginRight: 4 }} />
-          <Text style={styles.locationText}>{developer.location}</Text>
-        </View>
-
-        {/* Tech Stack Pills — Varied Pop Art accent colors */}
-        <View style={styles.tagsRow}>
-          {developer.skills?.map((skill, index) => {
-            const colorSet = SKILL_COLORS[index % SKILL_COLORS.length];
-            return (
-              <View
-                key={skill}
-                style={[
-                  styles.tagPill,
-                  {
-                    backgroundColor: colorSet.bg,
-                    borderColor: COLORS.borderBlack,
-                  },
-                ]}
-              >
-                <Text style={styles.tagPillText}>{skill}</Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Bio Text */}
-        <Text style={styles.bioText}>
-          {developer.bio}
-        </Text>
+        {/* Shared Interest Highlight Card (Actual candidate interests / sticker) */}
+        {interestsList.length > 0 ? (
+          <View style={styles.sharedInterestCard}>
+            <View style={styles.sparkleBadge}>
+              <SparkleIcon size={14} color="#7C3AED" />
+            </View>
+            <Text style={styles.sharedInterestText}>
+              Interested in{' '}
+              <Text style={styles.interestHighlightText}>
+                {typeof interestsList[0] === 'string'
+                  ? interestsList[0]
+                  : interestsList[0].name || interestsList[0].label}
+              </Text>
+              {interestsList.length > 1
+                ? ` and ${interestsList.length - 1} other focus ${interestsList.length - 1 === 1 ? 'area' : 'areas'}.`
+                : '.'}
+            </Text>
+          </View>
+        ) : developer.sticker ? (
+          <View style={styles.sharedInterestCard}>
+            <View style={styles.sparkleBadge}>
+              <SparkleIcon size={14} color="#7C3AED" />
+            </View>
+            <Text style={styles.sharedInterestText}>
+              <Text style={styles.interestHighlightText}>{developer.sticker}</Text>
+            </Text>
+          </View>
+        ) : null}
       </View>
     </CardWrapper>
   );
@@ -130,205 +286,304 @@ export default function DeveloperCard({ developer, onPress }) {
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: COLORS.white,
-    borderWidth: BORDERS.thick,
-    borderColor: COLORS.borderBlack,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 16,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
     overflow: 'hidden',
     width: '100%',
+    maxWidth: 410,
+    alignSelf: 'center',
+    marginBottom: 16,
+    ...Platform.select({
+      web: {
+        boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.07)',
+      },
+      default: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.08,
+        shadowRadius: 20,
+        elevation: 4,
+      },
+    }),
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
-  imageContainer: {
+
+  // ─── TOP DECORATIVE BANNER ──────────────────────────────────
+  bannerContainer: {
     width: '100%',
-    height: 310,
+    height: 180,
+    backgroundColor: '#EDFDF5',
     position: 'relative',
-    backgroundColor: COLORS.creamBg,
-    borderBottomWidth: BORDERS.thick,
-    borderBottomColor: COLORS.borderBlack,
-  },
-  cardImage: {
-    width: '100%',
-    height: '100%',
-  },
-  customImageWrap: {
-    width: '100%',
-    height: '100%',
-    position: 'relative',
-  },
-  customStickyNote: {
-    position: 'absolute',
-    top: 14,
-    left: 14,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 3,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    transform: [{ rotate: '-4deg' }],
-    ...BRUTAL_SHADOWS.xs,
-  },
-  customStickyText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.ink,
-  },
-  deckCounter: {
-    position: 'absolute',
-    top: 14,
-    right: 14,
-    flexDirection: 'row',
+    overflow: 'hidden',
     alignItems: 'center',
-    backgroundColor: COLORS.ink,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBlack,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 7,
-    borderBottomRightRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    justifyContent: 'center',
   },
-  deckCounterText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: COLORS.white,
-    letterSpacing: 0.4,
+  mintCircle: {
+    position: 'absolute',
+    top: 14,
+    left: 20,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#A7F3D0',
   },
-  imageDoodleAccent: {
+  yellowCircle: {
+    position: 'absolute',
+    top: 4,
+    right: -16,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: '#FDE68A',
+  },
+  pinkWave: {
+    position: 'absolute',
+    top: 40,
+    left: -20,
+    width: 90,
+    height: 65,
+    borderRadius: 32,
+    backgroundColor: '#FCE7F3',
+  },
+  peachCircle: {
     position: 'absolute',
     bottom: 8,
-    right: 10,
-    opacity: 0.6,
+    right: 28,
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    backgroundColor: '#FED7AA',
   },
+  tealBottomCurve: {
+    position: 'absolute',
+    bottom: -15,
+    left: -20,
+    right: -20,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#CCFBF1',
+  },
+
+  // ─── AVATAR FRAME ───────────────────────────────────────────
+  avatarOuterRing: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    borderWidth: 4,
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -16,
+    position: 'relative',
+    overflow: 'visible',
+    ...Platform.select({
+      web: {
+        boxShadow: '0px 4px 14px rgba(245, 158, 11, 0.30)',
+      },
+      default: {
+        shadowColor: '#F59E0B',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.30,
+        shadowRadius: 10,
+        elevation: 5,
+      },
+    }),
+  },
+  avatarInnerFrame: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    overflow: 'hidden',
+    backgroundColor: '#FFFDF1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    transform: [{ scale: 1.15 }],
+  },
+  avatarFallback: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#EBF5FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarFallbackInitial: {
+    fontSize: 34,
+    fontWeight: '900',
+    color: '#18181B',
+  },
+  onlineBadgeDot: {
+    position: 'absolute',
+    bottom: 3,
+    right: 3,
+    width: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: '#10B981',
+    borderWidth: 2.5,
+    borderColor: '#FFFFFF',
+  },
+
+  // ─── BANNER METADATA ROW ────────────────────────────────────
+  bannerMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+    zIndex: 10,
+  },
+  matchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.05)',
+  },
+  matchRedDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#EF4444',
+    marginRight: 6,
+  },
+  matchPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#065F46',
+    letterSpacing: 0.2,
+  },
+  remotePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+    gap: 4,
+  },
+  remotePillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2563EB',
+    letterSpacing: 0.2,
+  },
+
+  // ─── CARD BODY ──────────────────────────────────────────────
   cardBody: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: COLORS.white,
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 22,
+    backgroundColor: '#FFFFFF',
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 2,
-  },
-  devName: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.3,
-  },
-  onlineDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: COLORS.greenOnline,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBlack,
-  },
-  roleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     marginBottom: 4,
   },
-  roleCodeTag: {
-    marginRight: 6,
-    borderWidth: 1,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
+  nameText: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#111827',
+    letterSpacing: -0.3,
   },
-  devRole: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  locationRow: {
-    flexDirection: 'row',
+  verifiedBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#2563EB',
     alignItems: 'center',
-    marginBottom: 12,
+    justifyContent: 'center',
+    marginLeft: 6,
   },
-  locationText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-  },
-  tagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 12,
-  },
-  tagPill: {
-    borderWidth: 1.5,
-    borderRadius: BORDER_RADIUS.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  tagPillText: {
+  verifiedGlyph: {
+    color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.ink,
+    fontWeight: '900',
+    marginTop: -1,
   },
-  bioText: {
+  roleText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
-    lineHeight: 18,
+    color: '#6B7280',
+    marginBottom: 8,
   },
-  cardMatchBadge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
+  bioText: {
+    fontSize: 14,
+    lineHeight: 22,
+    color: '#4B5563',
+    fontWeight: '400',
+    marginBottom: 16,
+  },
+
+  // ─── CORE TOOLKIT ───────────────────────────────────────────
+  toolkitSection: {
+    marginBottom: 14,
+  },
+  toolkitHeader: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#9CA3AF',
+    letterSpacing: 0.8,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  toolkitRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  skillChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  skillChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  // ─── SHARED INTEREST BOX ────────────────────────────────────
+  sharedInterestCard: {
+    backgroundColor: '#F5F3FF',
+    borderRadius: 16,
+    padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.regular,
-    borderColor: COLORS.borderBlack,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 7,
-    borderBottomRightRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    ...BRUTAL_SHADOWS.xs,
-    zIndex: 10,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#EDE9FE',
   },
-  cardMatchBadgeText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: COLORS.ink,
-    letterSpacing: 0.5,
-  },
-  cardFallbackImage: {
-    backgroundColor: COLORS.creamBg,
-    justifyContent: 'center',
+  sparkleBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#DDD6FE',
     alignItems: 'center',
-  },
-  fallbackCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: COLORS.yellow,
-    borderWidth: BORDERS.thick,
-    borderColor: COLORS.borderBlack,
     justifyContent: 'center',
-    alignItems: 'center',
-    ...BRUTAL_SHADOWS.sm,
   },
-  cardFallbackInitial: {
-    fontSize: 48,
-    fontWeight: '900',
-    color: COLORS.ink,
+  sharedInterestText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#4B5563',
+    flex: 1,
+    fontWeight: '500',
   },
-  fallbackDoodleAccent: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
-    opacity: 0.3,
+  interestHighlightText: {
+    color: '#7C3AED',
+    fontWeight: '700',
   },
 });
+
+export default React.memo(DeveloperCard);

@@ -77,7 +77,7 @@ export default function VideoSplashScreen({ onFinish }) {
           height: '100%',
           position: 'relative',
           cursor: 'pointer',
-          backgroundColor: '#FAF6EB',
+          backgroundColor: '#FFFDF1',
         }}
       >
         <video
@@ -90,7 +90,7 @@ export default function VideoSplashScreen({ onFinish }) {
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            backgroundColor: '#FAF6EB',
+            backgroundColor: '#FFFDF1',
           }}
         />
         <View style={styles.skipPill}>
@@ -104,7 +104,7 @@ export default function VideoSplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#FAF6EB',
+    backgroundColor: '#FFFDF1',
     zIndex: 99999,
   },
   skipPill: {

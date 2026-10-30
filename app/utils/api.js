@@ -5,7 +5,7 @@ import {
   getAuthTokens,
   clearAuthTokens,
 } from './authStorage.js';
-import { getDiceBearAvatar, resolveProfileAvatar } from './avatar.js';
+import { resolveProfileAvatar } from './avatar.js';
 
 export function getApiBaseUrl() {
   let envUrl = typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL
@@ -531,7 +531,7 @@ export function normalizeMatch(rawMatch, currentUserId) {
       : rawMatch.lead?._id?.toString() === currentUserId?.toString();
 
   const partner =
-    rawMatch.otherParticipant || (isLead ? rawMatch.developer : rawMatch.lead) || {};
+    rawMatch.otherParticipant || (isLead ? rawMatch.developer : rawMatch.lead) || rawMatch.developer || rawMatch.lead || {};
 
   const matchId = (rawMatch._id || rawMatch.matchId || '').toString();
 
@@ -569,6 +569,22 @@ export function normalizeInvitation(rawInv) {
   const sender = rawInv.senderId || {};
   const invId = (rawInv._id || rawInv.id || '').toString();
 
+  // Extract real tech stack from populated project or direct skills
+  const rawSkills = proj.requiredSkills || proj.technologies || rawInv.skills || [];
+  const skills = Array.isArray(rawSkills)
+    ? rawSkills
+        .map((s) => (typeof s === 'object' && s?.name ? s.name : s))
+        .filter(Boolean)
+    : [];
+
+  const senderName = sender.name || proj.owner?.name || 'Project Lead';
+  const senderAvatar = resolveProfileAvatar(
+    sender.avatar || proj.owner?.avatar,
+    senderName,
+    'voxel-bot'
+  );
+  const senderRole = sender.role || sender.preferredRole || proj.owner?.role || 'Project Lead';
+
   return {
     id: invId,
     invitationId: invId,
@@ -577,10 +593,19 @@ export function normalizeInvitation(rawInv) {
     developerRole: dev.role || dev.preferredRole || 'Developer',
     developerAvatar:
       resolveProfileAvatar(dev.avatar, dev.name || 'Developer', 'voxel-bot'),
+    senderId: (sender._id || sender.id || proj.owner?._id || '').toString(),
+    senderName,
+    senderRole,
+    senderAvatar,
     projectId: (proj._id || proj.id || '').toString(),
     projectName: proj.title || 'Project',
     projectDescription: proj.description || '',
-    senderName: sender.name || 'Project Lead',
+    category: proj.category || '',
+    duration: proj.duration || '',
+    teamSize: proj.teamSize || null,
+    skills,
+    requiredSkills: skills,
+    requiredRoles: Array.isArray(proj.requiredRoles) ? proj.requiredRoles : [],
     message: rawInv.message || '',
     matchScore: rawInv.matchScore || 92,
     timeAgo: rawInv.createdAt ? 'Recently' : rawInv.timeAgo || 'Recently',

@@ -14,16 +14,35 @@ export const DICEBEAR_STYLES = [
 ];
 
 /**
- * Generate a high-res DiceBear avatar PNG URL with Pop Art background colors
+ * Strips backgroundColor from DiceBear URLs to ensure transparent backgrounds
+ * allowing the modern warm pastel canvas and circular frame to show through cleanly.
+ */
+function stripDicebearBg(url) {
+  if (!url || typeof url !== 'string') return url;
+  try {
+    if (url.includes('api.dicebear.com')) {
+      const parsed = new URL(url);
+      parsed.searchParams.delete('backgroundColor');
+      return parsed.toString();
+    }
+  } catch (e) {
+    return url.replace(/([?&])backgroundColor=[^&]*(&|$)/, '$1').replace(/[?&]$/, '').replace(/\?&/, '?');
+  }
+  return url;
+}
+
+/**
+ * Generate a high-res DiceBear avatar PNG URL (transparent background)
  */
 export function getDiceBearAvatar(seed = 'Developer', style = 'voxel-bot') {
   const cleanSeed = encodeURIComponent(String(seed || 'DevDate').trim().toLowerCase().replace(/\s+/g, '-'));
   const version = style === 'voxel-bot' ? '10.x' : '9.x';
-  return `https://api.dicebear.com/${version}/${style}/png?seed=${cleanSeed}&backgroundColor=ffe600,00f5d4,ff2a85,7928ca,4361ee,ffb703`;
+  return `https://api.dicebear.com/${version}/${style}/png?seed=${cleanSeed}`;
 }
 
 /**
- * Resolves any avatar URL to DiceBear Voxel Art if empty or if using legacy stock photos
+ * Resolves any avatar URL to DiceBear Voxel Art if empty or if using legacy stock photos,
+ * ensuring no hot pink or harsh backgrounds bleed into modern circular avatar frames.
  */
 export function resolveProfileAvatar(avatarUrl, nameOrSeed = 'Developer', preferredStyle = 'voxel-bot') {
   if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.trim().length > 0) {
@@ -31,7 +50,7 @@ export function resolveProfileAvatar(avatarUrl, nameOrSeed = 'Developer', prefer
     if (avatarUrl.includes('images.unsplash.com') || avatarUrl.includes('placeholder')) {
       return getDiceBearAvatar(nameOrSeed, preferredStyle);
     }
-    return avatarUrl.trim();
+    return stripDicebearBg(avatarUrl.trim());
   }
   return getDiceBearAvatar(nameOrSeed, preferredStyle);
 }

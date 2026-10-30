@@ -9,15 +9,25 @@ import { createNotification } from "../notifications/notification.service.js";
 const POPULATE_CONFIG = [
   {
     path: "projectId",
-    select: "title description status",
+    select: "title description status requiredSkills requiredRoles category duration teamSize owner",
+    populate: [
+      {
+        path: "requiredSkills",
+        select: "name category",
+      },
+      {
+        path: "owner",
+        select: "name avatar role",
+      },
+    ],
   },
   {
     path: "developerId",
-    select: "name role preferredRole avatar",
+    select: "name role preferredRole avatar skills bio",
   },
   {
     path: "senderId",
-    select: "name avatar",
+    select: "name role preferredRole avatar",
   },
 ];
 

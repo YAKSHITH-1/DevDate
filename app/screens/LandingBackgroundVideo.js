@@ -1,86 +1,35 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { Asset } from 'expo-asset';
+import { Video, ResizeMode } from 'expo-av';
 
 /**
- * Native implementation of LandingBackgroundVideo (iOS / Android).
- * Uses expo-video with caching enabled and local storage asset acceleration.
+ * Universal implementation of LandingBackgroundVideo (Expo Go, Dev Clients, iOS & Android).
+ * Uses expo-av which is bundled and natively supported out of the box in Expo Go.
  */
 export default function LandingBackgroundVideo({ source, style, onLoad, isActive = true }) {
-  // Check if asset is already cached locally on device
-  let initialSource = source;
-  try {
-    const asset = Asset.fromModule(source);
-    if (asset?.localUri) {
-      initialSource = { uri: asset.localUri };
-    } else if (typeof source === 'number') {
-      initialSource = { assetId: source, useCaching: true };
-    }
-  } catch (e) {}
-
-  const player = useVideoPlayer(initialSource, (p) => {
-    p.loop = true;
-    p.muted = true;
-    p.play();
-  });
-
-  // Background download to ensure immediate disk cache
-  useEffect(() => {
-    let isMounted = true;
-    (async () => {
-      try {
-        const asset = Asset.fromModule(source);
-        if (!asset.localUri) {
-          await asset.downloadAsync();
-        }
-        if (isMounted && asset.localUri && player) {
-          if (typeof player.replaceAsync === 'function') {
-            await player.replaceAsync({ uri: asset.localUri });
-          } else if (typeof player.replace === 'function') {
-            player.replace({ uri: asset.localUri });
-          }
-        }
-      } catch (e) {}
-    })();
-    return () => {
-      isMounted = false;
-    };
-  }, [player, source]);
+  const videoRef = useRef(null);
 
   useEffect(() => {
-    if (!player) return;
+    if (!videoRef.current) return;
     if (isActive) {
-      player.play();
+      videoRef.current.playAsync().catch(() => {});
     } else {
-      player.pause();
+      videoRef.current.pauseAsync().catch(() => {});
     }
-  }, [isActive, player]);
-
-  useEffect(() => {
-    if (!player) return;
-    const subscription = player.addListener('statusChange', ({ status }) => {
-      if (status === 'readyToPlay' && onLoad) {
-        onLoad();
-      }
-    });
-
-    if (player.status === 'readyToPlay' && onLoad) {
-      onLoad();
-    }
-
-    return () => {
-      subscription?.remove?.();
-    };
-  }, [player, onLoad]);
+  }, [isActive]);
 
   return (
     <View style={[styles.container, style]}>
-      <VideoView
-        player={player}
+      <Video
+        ref={videoRef}
+        source={source}
         style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        nativeControls={false}
+        resizeMode={ResizeMode.COVER}
+        shouldPlay={isActive}
+        isLooping
+        isMuted
+        useNativeControls={false}
+        onLoad={onLoad}
       />
     </View>
   );

@@ -1,13 +1,20 @@
 # Node modules & dependencies
 node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 yarn.lock
 pnpm-lock.yaml
 bun.lockb
 
 # Expo
 .expo/
+.expo-shared/
 dist/
 web-build/
+coverage/
+.cache/
 
 # Native builds & caches
 /android/
@@ -17,28 +24,32 @@ web-build/
 *.p8
 *.p12
 *.key
+*.keystore
 *.mobileprovision
 
 # Metro / Temporary Bundles
 .metro-health-check*
+*.metro.*
 
 # Environment & credentials
 .env
-.env*.local
+.env.*
 *.env
+!.env.example
+!.env.*.example
 
 # OS Files
 .DS_Store
 Thumbs.db
 
 # IDE & Editors
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo
 
 # Logs & debugging
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+*.log
 .system_generated/
