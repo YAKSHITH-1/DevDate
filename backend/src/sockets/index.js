@@ -39,6 +39,7 @@ export const initSocket = (httpServer) => {
         try {
           const decoded = jwt.verify(token, JWT_SECRET);
           if (decoded.type && decoded.type !== "access") {
+            console.warn(`[Socket.IO Server] Auth rejected for socket ${socket.id}: invalid token type '${decoded.type}'`);
             return next(new Error("Authentication error: Invalid token type"));
           }
           const userId = decoded.userId || decoded.id || decoded._id;
@@ -47,13 +48,18 @@ export const initSocket = (httpServer) => {
             socket.user = user;
             socket.userId = user._id.toString();
             return next();
+          } else {
+            console.warn(`[Socket.IO Server] Auth rejected for socket ${socket.id}: user not found for ID ${userId}`);
           }
-        } catch {
+        } catch (jwtErr) {
+          console.warn(`[Socket.IO Server] Auth rejected for socket ${socket.id}: JWT verification failed (${jwtErr.message})`);
           // Token verification failed; if in production, reject immediately
           if ((process.env.NODE_ENV || NODE_ENV) === "production") {
             return next(new Error("Authentication error: Invalid or expired token"));
           }
         }
+      } else {
+        console.warn(`[Socket.IO Server] Auth rejected for socket ${socket.id}: no token provided`);
       }
 
       // Development/testing fallback ONLY permitted when NODE_ENV !== "production"
@@ -81,6 +87,7 @@ export const initSocket = (httpServer) => {
 
   io.on("connection", (socket) => {
     const userId = socket.userId;
+    console.log(`[Socket.IO Server] Client connected: socketId=${socket.id}, userId=${userId}`);
     // Join personal notification/direct messaging room
     socket.join(`user:${userId}`);
 
@@ -172,7 +179,8 @@ export const initSocket = (httpServer) => {
       }
     });
 
-    socket.on("disconnect", () => {
+    socket.on("disconnect", (reason) => {
+      console.log(`[Socket.IO Server] Client disconnected: socketId=${socket.id}, userId=${userId}, reason=${reason}`);
       // Room cleanup automatically performed by socket.io
     });
   });

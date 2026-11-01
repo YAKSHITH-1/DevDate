@@ -2,9 +2,10 @@
   "expo": {
     "name": "DevDate",
     "slug": "devdate",
+    "owner": "yakshith0505s-organization",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.svg",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "updates": {
       "fallbackToCacheTimeout": 0
@@ -20,20 +21,20 @@
         "android.permission.DETECT_SCREEN_CAPTURE"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.svg",
-        "backgroundColor": "transparent"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#FFFDF1"
       },
       "package": "com.yakshith0505sorganization.devdate"
     },
     "web": {
-      "favicon": "./assets/icon.svg"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       "expo-secure-store",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.svg",
+          "image": "./assets/icon.png",
           "resizeMode": "contain",
           "backgroundColor": "#FAF6EB"
         }

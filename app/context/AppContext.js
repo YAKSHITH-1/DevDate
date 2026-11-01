@@ -71,10 +71,14 @@ export function AppProvider({ children }) {
   const isLoggingOutRef = useRef(false);
   const sessionVersion = useRef(0);
   const isAuthenticatedRef = useRef(false);
+  const accessTokenRef = useRef(accessToken);
+  const currentUserRef = useRef(currentUser);
 
   useEffect(() => {
     isAuthenticatedRef.current = isAuthenticated;
-  }, [isAuthenticated]);
+    accessTokenRef.current = accessToken;
+    currentUserRef.current = currentUser;
+  }, [isAuthenticated, accessToken, currentUser]);
 
   // 2. PROJECTS STATE (Backend MongoDB is source of truth)
   const [projects, setProjects] = useState([]);
@@ -151,9 +155,20 @@ export function AppProvider({ children }) {
   const [socketConnected, setSocketConnected] = useState(false);
   const [socketInitialized, setSocketInitialized] = useState(false);
 
-  const reconnectSocket = useCallback(() => {
+  const reconnectSocket = useCallback(async () => {
     if (socketRef.current) {
+      let activeToken = getAuthToken() || accessTokenRef.current || currentUserRef.current?.token;
+      if (!activeToken) {
+        try {
+          activeToken = await getEffectiveAccessToken();
+        } catch {}
+      }
+      const uid = currentUserRef.current?._id || currentUserRef.current?.id;
+      if (activeToken) {
+        socketRef.current.auth = { token: activeToken, userId: uid };
+      }
       if (!socketRef.current.connected) {
+        console.log('[Socket.IO Client] User triggered manual reconnect');
         socketRef.current.connect();
       }
     }
@@ -401,6 +416,15 @@ export function AppProvider({ children }) {
       setAccessToken(newAccess);
       if (newRefresh) {
         setRefreshToken(newRefresh);
+      }
+      // Keep Socket.IO connection authenticated with refreshed token
+      if (socketRef.current) {
+        const uid = currentUserRef.current?._id || currentUserRef.current?.id;
+        socketRef.current.auth = { token: newAccess, userId: uid };
+        if (!socketRef.current.connected) {
+          console.log('[Socket.IO Client] Reconnecting socket with refreshed token');
+          socketRef.current.connect();
+        }
       }
     });
 
@@ -1362,36 +1386,60 @@ export function AppProvider({ children }) {
   // --- SOCKET.IO CONNECTION & LIFECYCLE ---
   useEffect(() => {
     const uid = currentUser?._id || currentUser?.id;
-    const token = currentUser?.token || null;
 
-    if (!uid) {
+    if (!uid || !isAuthenticated) {
       if (socketRef.current) {
+        console.log('[Socket.IO Client] User unauthenticated/logged out, disconnecting socket');
         socketRef.current.disconnect();
         socketRef.current = null;
         setSocketConnected(false);
+        setSocketInitialized(false);
       }
       return;
     }
 
-    // Avoid duplicate connections
-    if (socketRef.current && socketRef.current.connected) {
+    // Preserve existing single-connection instance if already created
+    if (socketRef.current) {
+      if (!socketRef.current.connected) {
+        let activeToken = getAuthToken() || accessTokenRef.current || currentUserRef.current?.token;
+        if (activeToken) {
+          socketRef.current.auth = { token: activeToken, userId: uid };
+        }
+        socketRef.current.connect();
+      }
       return;
     }
 
     const socketUrl = getSocketBaseUrl();
+    console.log('[Socket.IO Client] Initializing connection to:', socketUrl);
+
     const socket = io(socketUrl, {
-      auth: { token, userId: uid },
-      query: { token, userId: uid },
-      transports: ['websocket', 'polling'],
+      auth: async (cb) => {
+        let activeToken = getAuthToken() || accessTokenRef.current || currentUserRef.current?.token;
+        if (!activeToken) {
+          try {
+            activeToken = await getEffectiveAccessToken();
+          } catch {}
+        }
+        const currentUid = currentUserRef.current?._id || currentUserRef.current?.id;
+        cb({ token: activeToken || null, userId: currentUid });
+      },
+      query: {
+        userId: uid,
+      },
+      transports: ['polling', 'websocket'],
       reconnection: true,
-      reconnectionAttempts: 10,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000,
     });
 
     socketRef.current = socket;
     setSocketInitialized(true);
 
     socket.on('connect', () => {
+      console.log('[Socket.IO Client] Connected successfully, socketId:', socket.id, 'transport:', socket.io?.engine?.transport?.name);
       setSocketConnected(true);
       // Re-join active conversation room if one is open upon connect/reconnect
       if (activeChatIdRef.current) {
@@ -1399,13 +1447,35 @@ export function AppProvider({ children }) {
       }
     });
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason) => {
+      console.log('[Socket.IO Client] Disconnected, reason:', reason);
       setSocketConnected(false);
     });
 
-    socket.on('connect_error', () => {
+    socket.on('connect_error', (err) => {
+      console.warn('[Socket.IO Client] Connect error:', err?.message || err, 'description:', err?.description);
       setSocketConnected(false);
     });
+
+    if (socket.io) {
+      socket.io.on('reconnect_attempt', (attempt) => {
+        console.log('[Socket.IO Client] Reconnect attempt #', attempt);
+      });
+
+      socket.io.on('reconnect', (attempt) => {
+        console.log('[Socket.IO Client] Reconnected successfully after attempt #', attempt);
+        setSocketConnected(true);
+      });
+
+      socket.io.on('reconnect_error', (err) => {
+        console.warn('[Socket.IO Client] Reconnect error:', err?.message || err);
+      });
+
+      socket.io.on('reconnect_failed', () => {
+        console.error('[Socket.IO Client] Reconnect failed: reconnection attempts exhausted');
+        setSocketConnected(false);
+      });
+    }
 
     // Realtime Incoming Message from Socket.IO
     socket.on('new_message', (rawMsg) => {
@@ -1488,10 +1558,12 @@ export function AppProvider({ children }) {
     });
 
     return () => {
-      socket.disconnect();
-      socketRef.current = null;
-      setSocketConnected(false);
-      setSocketInitialized(false);
+      if (!isAuthenticatedRef.current) {
+        socket.disconnect();
+        socketRef.current = null;
+        setSocketConnected(false);
+        setSocketInitialized(false);
+      }
     };
   }, [currentUser?._id, currentUser?.id, isAuthenticated]);
 

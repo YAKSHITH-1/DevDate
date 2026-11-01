@@ -1,5 +1,6 @@
 // DevDate Lightweight API Client for React Native / Expo
 // Zero extra dependencies, uses native fetch.
+import { Platform } from 'react-native';
 import {
   saveAuthTokens,
   getAuthTokens,
@@ -8,18 +9,36 @@ import {
 import { resolveProfileAvatar } from './avatar.js';
 
 export function getApiBaseUrl() {
-  let envUrl = typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL
-    ? String(process.env.EXPO_PUBLIC_API_URL).trim().replace(/^(https?:\/\/)\s+/, '$1').replace(/\/+$/, '')
-    : null;
+  // 1. Expo-compatible direct environment variable access for static compile-time inlining
+  const rawEnvUrl = process.env.EXPO_PUBLIC_API_URL;
 
-  if (envUrl) {
-    if (!envUrl.endsWith('/api')) {
-      envUrl = `${envUrl}/api`;
+  // 2. Normalize the URL: strip trailing slashes, ensure /api suffix only when missing
+  if (rawEnvUrl && typeof rawEnvUrl === 'string' && rawEnvUrl.trim()) {
+    let cleanUrl = rawEnvUrl.trim().replace(/\/+$/, '');
+    if (!cleanUrl.endsWith('/api')) {
+      cleanUrl = `${cleanUrl}/api`;
     }
-    return envUrl;
+    return cleanUrl;
   }
 
-  // If running in a web browser (React Native Web)
+  // Determine runtime environment
+  const isDev = typeof __DEV__ !== 'undefined' ? Boolean(__DEV__) : process.env.NODE_ENV !== 'production';
+  const isWeb = Platform && Platform.OS ? Platform.OS === 'web' : (typeof window !== 'undefined' && Boolean(window.location?.hostname));
+  const isProductionNative = !isDev && !isWeb;
+
+  // 3. In production native builds, never silently fall back to localhost
+  if (isProductionNative) {
+    const errorMsg =
+      '[DevDate API Error] EXPO_PUBLIC_API_URL is missing in production native build. ' +
+      'Production native builds cannot fall back to localhost. ' +
+      'Please configure EXPO_PUBLIC_API_URL (e.g. "https://devdate-27hf.onrender.com") ' +
+      'in your EAS environment variables or eas.json build profile.';
+    console.error(errorMsg);
+    throw new Error(errorMsg);
+  }
+
+  // 4. Preserve localhost fallback for local development
+  // Web browser development fallback
   if (typeof window !== 'undefined' && window.location?.hostname) {
     const hostname = window.location.hostname;
 
@@ -32,12 +51,13 @@ export function getApiBaseUrl() {
     return `http://${hostname}:5000/api`;
   }
 
+  // Native local development fallback (iOS simulator, Android emulator, local dev)
   return 'http://localhost:5000/api';
 }
 
 export function getSocketBaseUrl() {
   const apiUrl = getApiBaseUrl();
-  return apiUrl.replace(/\/api\/?$/, '');
+  return apiUrl.replace(/\/+$/, '').replace(/\/api$/, '');
 }
 
 export const API_BASE_URL = getApiBaseUrl();
